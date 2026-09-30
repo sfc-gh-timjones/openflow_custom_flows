@@ -2019,7 +2019,7 @@
         },
         "properties": {
           "Maximum Idle Connections": "8",
-          "Database Driver Locations": "/nifi/configuration_resources/assets/ee09d85f-01a0-1000-0000-00003abc19fe/mssql-jdbc-13.4.0.jre11.jar",
+          "Database Driver Locations": "#{sqlserver_jdbc_driver}",
           "Max Wait Time": "10 secs",
           "Database Driver Class Name": "com.microsoft.sqlserver.jdbc.SQLServerDriver",
           "Minimum Idle Connections": "0",
