@@ -1212,9 +1212,7 @@
         },
         "properties": {
           "Log Level": "error",
-          "Log prefix": "TABLE LOAD FAILED",
-          "Log Message": "Table ${dest.table} failed to load. Check processor bulletins for details.",
-          "Character Set": "UTF-8"
+          "Log Message": "Table ${dest.table} failed to load. Check processor bulletins for details."
         },
         "propertyDescriptors": {},
         "style": {},
@@ -1842,6 +1840,74 @@
         "zIndex": 0,
         "selectedRelationships": [
           "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "aa0000000-0000-4000-8000-000000000099",
+        "instanceIdentifier": "bb0000000-0000-4000-8000-000000000099",
+        "source": {
+          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Production Schema",
+          "comments": "",
+          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "illegal alteration"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "aa1000000-0000-4000-8000-000000000099",
+        "instanceIdentifier": "bb1000000-0000-4000-8000-000000000099",
+        "source": {
+          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Production Schema",
+          "comments": "",
+          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "table not found"
         ],
         "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
