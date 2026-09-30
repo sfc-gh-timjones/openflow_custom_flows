@@ -545,7 +545,7 @@
           "Normalize Table and Column Names": "false",
           "SQL Pre-Query": null,
           "Default Decimal Precision": "10",
-          "Max Rows Per FlowFile": "500000",
+          "Max Rows Per FlowFile": "0",
           "Content Output Strategy": "EMPTY"
         },
         "propertyDescriptors": {
@@ -1100,7 +1100,8 @@
         "concurrentlySchedulableTaskCount": 1,
         "autoTerminatedRelationships": [
           "success",
-          "failure"
+          "failure",
+          "retry"
         ],
         "scheduledState": "ENABLED",
         "retryCount": 0,
