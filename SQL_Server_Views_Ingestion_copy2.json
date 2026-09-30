@@ -1172,7 +1172,7 @@
         },
         "properties": {
           "Delete Attributes Expression": "",
-          "source.view": "${source.fqn:getDelimitedField(2, '.'):trim()}.${source.fqn:getDelimitedField(3, '.'):trim()}",
+          "source.view": "${source.fqn:getDelimitedField(1, '.'):trim()}.${source.fqn:getDelimitedField(2, '.'):trim()}.${source.fqn:getDelimitedField(3, '.'):trim()}",
           "dest.table": "${source.fqn:getDelimitedField(3, '.'):trim():replace('\"', ''):toUpper()}",
           "dest.schema": "${source.fqn:getDelimitedField(2, '.'):trim():replace('\"', ''):toUpper()}"
         },
