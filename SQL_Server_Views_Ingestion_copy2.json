@@ -18,7 +18,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 2360.0
+          "y": 2120.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -122,7 +122,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 440.0
+          "y": 200.0
         },
         "type": "org.apache.nifi.processors.standard.EvaluateJsonPath",
         "bundle": {
@@ -217,7 +217,7 @@
         "comments": "Generates the table list from included_table_names parameter",
         "position": {
           "x": -64.0,
-          "y": -280.0
+          "y": -760.0
         },
         "type": "org.apache.nifi.processors.standard.GenerateFlowFile",
         "bundle": {
@@ -310,7 +310,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 1880.0
+          "y": 1640.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowpipe.PutSnowpipeStreaming",
         "bundle": {
@@ -523,7 +523,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 920.0
+          "y": 680.0
         },
         "type": "org.apache.nifi.processors.standard.ExecuteSQL",
         "bundle": {
@@ -680,7 +680,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 200.0
+          "y": -40.0
         },
         "type": "org.apache.nifi.processors.standard.SplitJson",
         "bundle": {
@@ -744,7 +744,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 1640.0
+          "y": 1400.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -848,7 +848,7 @@
         "comments": "Creates transient production table on first run if it doesn't exist",
         "position": {
           "x": -64.0,
-          "y": 1160.0
+          "y": 920.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -903,7 +903,7 @@
         "comments": "Creates transient stage table on first run if it doesn't exist",
         "position": {
           "x": -64.0,
-          "y": 1400.0
+          "y": 1160.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -958,7 +958,7 @@
         "comments": "Alters production table schema to match source - adds new columns, drops removed columns, preserves grants",
         "position": {
           "x": -64.0,
-          "y": 2120.0
+          "y": 1880.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -1014,7 +1014,7 @@
         "comments": "Drops stage table after successful production load to reduce clutter",
         "position": {
           "x": -64.0,
-          "y": 2600.0
+          "y": 2360.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -1118,7 +1118,7 @@
         "comments": "Converts comma-separated FQN list into JSON array for splitting",
         "position": {
           "x": -64.0,
-          "y": -40.0
+          "y": -280.0
         },
         "type": "org.apache.nifi.processors.standard.ReplaceText",
         "bundle": {
@@ -1162,7 +1162,7 @@
         "comments": "Derives source.view (quoted schema.table for SQL Server query), dest.table (unquoted uppercase for Snowflake), and dest.schema (unquoted uppercase for Snowflake) from the source FQN. Quotes are stripped from dest.table and dest.schema so Snowflake identifiers are plain uppercase strings. Set snowflake_schema = ${dest.schema} to use dynamic per-source-schema routing.",
         "position": {
           "x": -64.0,
-          "y": 680.0
+          "y": 440.0
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -1242,31 +1242,44 @@
         "comments": "Resolves #{included_table_names} parameter into a FlowFile attribute so EL can reference it in the next step.",
         "position": {
           "x": -64.0,
-          "y": -160.0
+          "y": -520.0
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
           "group": "org.apache.nifi",
-          "artifact": "nifi-standard-nar",
-          "version": "2.0.0"
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
         },
         "properties": {
+          "Delete Attributes Expression": "",
           "table_list": "#{included_table_names}"
         },
+        "propertyDescriptors": {
+          "table_list": {
+            "name": "table_list",
+            "displayName": "table_list",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          }
+        },
+        "style": {},
         "schedulingPeriod": "0 sec",
         "schedulingStrategy": "TIMER_DRIVEN",
         "executionNode": "ALL",
         "penaltyDuration": "30 sec",
         "yieldDuration": "1 sec",
         "bulletinLevel": "WARN",
-        "runDurationMillis": 0,
+        "runDurationMillis": 25,
         "concurrentlySchedulableTaskCount": 1,
         "autoTerminatedRelationships": [],
-        "componentType": "PROCESSOR",
+        "scheduledState": "ENABLED",
         "retryCount": 0,
         "retriedRelationships": [],
         "backoffMechanism": "PENALIZE_FLOWFILE",
-        "maxBackoffPeriod": "10 mins"
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       }
     ],
     "inputPorts": [],
@@ -1559,9 +1572,9 @@
           "id": "61c3cb02-9e96-4c2d-b13d-bd7d0964a18b",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Build MSSQL Object List JSON",
+          "name": "Set Table List",
           "comments": "",
-          "instanceIdentifier": "be410fa9-c18a-4b04-b589-23c0e55bf0c5"
+          "instanceIdentifier": "2e652554-866f-437b-bebe-d4e9c547425d"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -1711,7 +1724,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 920.0
+            "y": 680.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1750,7 +1763,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 1880.0
+            "y": 1640.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1789,7 +1802,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 2120.0
+            "y": 1880.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1828,7 +1841,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 2360.0
+            "y": 2120.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1867,7 +1880,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 1160.0
+            "y": 920.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1906,7 +1919,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 1400.0
+            "y": 1160.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1945,7 +1958,7 @@
         "bends": [
           {
             "x": 580.0,
-            "y": 2120.0
+            "y": 1880.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1984,7 +1997,7 @@
         "bends": [
           {
             "x": 660.0,
-            "y": 2120.0
+            "y": 1880.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1995,14 +2008,21 @@
       {
         "identifier": "a8afa180-8fd1-4d04-9c59-50b04b968001",
         "instanceIdentifier": "f05db887-a5a4-48eb-96d1-9f339d5fb994",
-        "name": "",
         "source": {
           "id": "61c3cb02-9e96-4c2d-b13d-bd7d0964a18b",
-          "type": "PROCESSOR"
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Set Table List",
+          "comments": "",
+          "instanceIdentifier": "2e652554-866f-437b-bebe-d4e9c547425d"
         },
         "destination": {
           "id": "07138de5-a890-4880-8eaa-93046c950fa9",
-          "type": "PROCESSOR"
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Build MSSQL Object List JSON",
+          "comments": "",
+          "instanceIdentifier": "be410fa9-c18a-4b04-b589-23c0e55bf0c5"
         },
         "selectedRelationships": [
           "success"
@@ -2012,7 +2032,12 @@
         "backPressureObjectThreshold": 10000,
         "bends": [],
         "labelIndex": 1,
-        "componentType": "CONNECTION"
+        "componentType": "CONNECTION",
+        "zIndex": 0,
+        "prioritizers": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       }
     ],
     "labels": [],
