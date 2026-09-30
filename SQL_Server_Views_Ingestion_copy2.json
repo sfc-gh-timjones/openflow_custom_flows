@@ -1159,7 +1159,7 @@
         "identifier": "d5c73906-d1b9-4d29-a0c8-5cda9d946aa4",
         "instanceIdentifier": "24a48c84-b768-4ef8-a420-e5f7cd8ee513",
         "name": "Derive Table Attributes",
-        "comments": "Derives source.view (schema.table for SQL query), dest.table (uppercased table name), and dest.schema (uppercased schema name) from the source FQN.\ndest.schema can be referenced by setting snowflake_schema = ${dest.schema} in the parameter context to dynamically route each table to its source schema.",
+        "comments": "Derives source.view (quoted schema.table for SQL Server query), dest.table (unquoted uppercase for Snowflake), and dest.schema (unquoted uppercase for Snowflake) from the source FQN. Quotes are stripped from dest.table and dest.schema so Snowflake identifiers are plain uppercase strings. Set snowflake_schema = ${dest.schema} to use dynamic per-source-schema routing.",
         "position": {
           "x": -56.0,
           "y": 576.0
@@ -1173,8 +1173,8 @@
         "properties": {
           "Delete Attributes Expression": "",
           "source.view": "${source.fqn:getDelimitedField(2, '.'):trim()}.${source.fqn:getDelimitedField(3, '.'):trim()}",
-          "dest.table": "${source.fqn:getDelimitedField(3, '.'):trim():toUpper()}",
-          "dest.schema": "${source.fqn:getDelimitedField(2, '.'):trim():toUpper()}"
+          "dest.table": "${source.fqn:getDelimitedField(3, '.'):trim():replace('\"', ''):toUpper()}",
+          "dest.schema": "${source.fqn:getDelimitedField(2, '.'):trim():replace('\"', ''):toUpper()}"
         },
         "propertyDescriptors": {},
         "style": {},
