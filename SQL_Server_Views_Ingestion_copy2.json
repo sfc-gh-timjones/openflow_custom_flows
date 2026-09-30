@@ -306,7 +306,7 @@
       {
         "identifier": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
         "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569",
-        "name": "Write View to Snowflake",
+        "name": "Write to Snowflake Table",
         "comments": "",
         "position": {
           "x": -64.0,
@@ -519,7 +519,7 @@
       {
         "identifier": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
         "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857",
-        "name": "Query SQL Server View",
+        "name": "Query MSSQL Object",
         "comments": "",
         "position": {
           "x": -64.0,
@@ -676,7 +676,7 @@
       {
         "identifier": "b7530e10-e60e-3dad-97bd-80c6da5d2ea7",
         "instanceIdentifier": "8ae93d63-a7a9-355d-8639-68411c1027af",
-        "name": "Split Views List",
+        "name": "Split MSSQL Object List",
         "comments": "",
         "position": {
           "x": -64.0,
@@ -1114,7 +1114,7 @@
       {
         "identifier": "07138de5-a890-4880-8eaa-93046c950fa9",
         "instanceIdentifier": "be410fa9-c18a-4b04-b589-23c0e55bf0c5",
-        "name": "Build Table List JSON",
+        "name": "Build MSSQL Object List JSON",
         "comments": "Converts comma-separated FQN list into JSON array for splitting",
         "position": {
           "x": -64.0,
@@ -1254,7 +1254,7 @@
           "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Write View to Snowflake",
+          "name": "Write to Snowflake Table",
           "comments": "",
           "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
         },
@@ -1280,7 +1280,7 @@
           "id": "b7530e10-e60e-3dad-97bd-80c6da5d2ea7",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Split Views List",
+          "name": "Split MSSQL Object List",
           "comments": "",
           "instanceIdentifier": "8ae93d63-a7a9-355d-8639-68411c1027af"
         },
@@ -1314,7 +1314,7 @@
           "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Query SQL Server View",
+          "name": "Query MSSQL Object",
           "comments": "",
           "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
         },
@@ -1416,7 +1416,7 @@
           "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Write View to Snowflake",
+          "name": "Write to Snowflake Table",
           "comments": "",
           "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
         },
@@ -1526,7 +1526,7 @@
           "id": "07138de5-a890-4880-8eaa-93046c950fa9",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Build Table List JSON",
+          "name": "Build MSSQL Object List JSON",
           "comments": "",
           "instanceIdentifier": "be410fa9-c18a-4b04-b589-23c0e55bf0c5"
         },
@@ -1552,7 +1552,7 @@
           "id": "07138de5-a890-4880-8eaa-93046c950fa9",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Build Table List JSON",
+          "name": "Build MSSQL Object List JSON",
           "comments": "",
           "instanceIdentifier": "be410fa9-c18a-4b04-b589-23c0e55bf0c5"
         },
@@ -1560,7 +1560,7 @@
           "id": "b7530e10-e60e-3dad-97bd-80c6da5d2ea7",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Split Views List",
+          "name": "Split MSSQL Object List",
           "comments": "",
           "instanceIdentifier": "8ae93d63-a7a9-355d-8639-68411c1027af"
         },
@@ -1628,7 +1628,7 @@
           "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Query SQL Server View",
+          "name": "Query MSSQL Object",
           "comments": "",
           "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
         },
@@ -1654,7 +1654,7 @@
           "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Query SQL Server View",
+          "name": "Query MSSQL Object",
           "comments": "",
           "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
         },
@@ -1688,7 +1688,7 @@
           "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Write View to Snowflake",
+          "name": "Write to Snowflake Table",
           "comments": "",
           "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
         },
