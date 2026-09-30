@@ -2302,7 +2302,7 @@
       "parameters": [
         {
           "name": "included_table_names",
-          "description": "Comma-separated fully-qualified SQL Server view names to ingest. Format: database.schema.table (3-part FQN required). Example: MyDB.dbo.Customers, MyDB.dbo.Orders",
+          "description": "Comma-separated fully-qualified SQL Server view names to ingest. Format: \"database\".\"schema\".\"table\" (3-part FQN, double-quoted). Example: \"MyDB\".\"dbo\".\"Customers\", \"MyDB\".\"dbo\".\"Orders\"",
           "sensitive": false,
           "provided": false
         },
