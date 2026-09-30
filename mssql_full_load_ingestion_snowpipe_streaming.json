@@ -322,22 +322,22 @@
           "Account": null,
           "User": null,
           "Table": "${dest.table}",
-          "Concurrency Group": null,
+          "Concurrency Group": "${dest.table}-${load.id}-${fragment.index:replaceEmpty('0'):mod(4)}",
           "Max Batch Size": "50000",
           "Schema": "#{snowflake_schema}_STAGE",
           "Max Tasks Per Group": "1",
-          "Record Offset": null,
+          "Record Offset": "${fragment.index:replaceEmpty('0'):multiply(${chunk.rows})}",
           "Record Reader": "d7a61ebd-828b-365a-83c1-489bf302b185",
           "Iceberg Enabled": "false",
-          "Snowpipe Channel Index": "${fragment.index:replaceEmpty('0'):mod(4)}",
+          "Snowpipe Channel Index": "${load.id}-${fragment.index:replaceEmpty('0'):mod(4)}",
           "Private Key Service": null,
           "Connection Strategy": "STANDARD",
           "Role": "#{snowflake_role}",
-          "Record Offset Strategy": null,
+          "Record Offset Strategy": "Use Expression Language",
           "Snowpipe Channel Prefix": "${hostname(false)}",
           "Client Lag": "1 sec",
           "Authentication Strategy": "SNOWFLAKE_MANAGED",
-          "Delivery Guarantee": "At least once",
+          "Delivery Guarantee": "Exactly once",
           "Binary Encoding Format": "BASE64",
           "Record Offset Record Path": null,
           "Database": "#{snowflake_database}"
@@ -547,7 +547,7 @@
           "Normalize Table and Column Names": "false",
           "SQL Pre-Query": null,
           "Default Decimal Precision": "10",
-          "Max Rows Per FlowFile": "500000",
+          "Max Rows Per FlowFile": "${chunk.rows}",
           "Content Output Strategy": "EMPTY"
         },
         "propertyDescriptors": {
@@ -1085,7 +1085,9 @@
           "dest.schema": "${source.fqn:getDelimitedField(2, '.'):trim():replace('\"', ''):toUpper()}",
           "source.database.name": "${source.fqn:getDelimitedField(1, '.'):trim()}",
           "source.schema.name": "${source.fqn:getDelimitedField(2, '.'):trim()}",
-          "source.table.name": "${source.fqn:getDelimitedField(3, '.'):trim()}"
+          "source.table.name": "${source.fqn:getDelimitedField(3, '.'):trim()}",
+          "load.id": "${now():format('yyyyMMddHHmmss')}",
+          "chunk.rows": "500000"
         },
         "propertyDescriptors": {
           "source.database.name": {
