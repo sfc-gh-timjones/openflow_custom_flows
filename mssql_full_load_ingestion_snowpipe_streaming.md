@@ -16,10 +16,13 @@ Trigger Ingestion (daily)
  → Extract Names                 source.fqn
  → Derive Table Attributes       source.*, dest.*, load.id, chunk.rows
  → Fetch Source Table Schema     JSON table schema from SQL Server metadata
+ → Extract Column List           source.columns (JSON array of names)
  → Create Snowflake Schema       #{snowflake_schema}
  → Create Stage Schema           #{snowflake_schema}_STAGE
+ → Add Load Timestamp Column     schema JSON + _LOADED_AT
  → Create Production Table       Permanent, if not exists
- → Reconcile Production Schema   ALTER to match source
+ → Reconcile Production Schema   ALTER to match source (+ _LOADED_AT)
+ → Remove Load Timestamp Column  schema JSON back to source columns only
  → Create Stage Table            Permanent, retention 0, if not exists
  → Reconcile Stage Schema        ALTER to match source
  → Clear Stage Table             DELETE FROM stage          ← once per table
@@ -28,7 +31,7 @@ Trigger Ingestion (daily)
  → Clear Chunk Content           empty the written chunk
  → Route by Chunk Count          N>1 → gate, N=1 → overwrite
  → Wait for All Chunks           MergeContent Defragment    ← fan-in: 1 FlowFile
- → Overwrite Production from Stage   INSERT OVERWRITE       ← once per table
+ → Overwrite Production from Stage   INSERT OVERWRITE (explicit columns, _LOADED_AT = SYSDATE())  ← once per table
 ```
 
 All failure relationships route to **Log Table Load Failure** (LogMessage, level error).
@@ -78,6 +81,22 @@ Snowpipe Streaming rejects temporary and transient tables. The stage table uses 
 
 ExecuteSQL replaces the content with Avro. That's why every create and reconcile step has to come before the query.
 
+### `_LOADED_AT` load timestamp
+Production tables get an extra column, `_LOADED_AT TIMESTAMP_NTZ`: the UTC time (`SYSDATE()`) the overwrite ran, the same value for every row in one load. Source columns such as `SYS_LAST_UPD_DTM` are copied through unchanged and reflect SQL Server time.
+
+Why the column is added to the schema JSON rather than with an `ALTER`:
+- Reconcile Production Schema drops columns that aren't in the source, so a plain `ALTER TABLE ADD COLUMN` would be undone on the next run.
+- Instead, `_LOADED_AT` is appended to the schema JSON before the production DDL steps and removed again before the stage DDL steps. This is the same pattern as the connector's Add/Remove Snowflake Specific Columns, using UpdateRecord with the JSON Schema Reader and JSON Schema Writer services.
+- As a result, stage tables contain source columns only.
+
+### Explicit column list in the overwrite
+Extract Column List saves the source column names (`source.columns`) before the query replaces the FlowFile content. The overwrite then uses them:
+
+`INSERT OVERWRITE INTO prod ("A","B",...,"_LOADED_AT") SELECT "A","B",..., SYSDATE() FROM stage`
+
+- The names are uppercased and quoted to match the `CASE_INSENSITIVE` DDL.
+- Columns match by name, so the order of columns in the stage and production tables no longer matters.
+
 ### Chunking and the completion gate
 - ExecuteSQL splits each table into chunks of `chunk.rows` rows (`Max Rows Per FlowFile = ${chunk.rows}`). Each chunk gets `fragment.identifier`, `fragment.index` and `fragment.count`.
 - Everything before the query runs once per table, because each table is still a single FlowFile at that point. So `Clear Stage Table` never runs per chunk.
@@ -111,7 +130,6 @@ The next daily run reloads the table from scratch, so there's no manual clean-up
 ## Operational notes and known limits
 - **Schedule daily and never overlap runs.** A second run would `DELETE` stage while the first is still streaming into it.
 - **Log Table Load Failure must be running.** Otherwise failures sit in its queue.
-- **Column order:** the overwrite uses `SELECT *`, which matches columns by position. Stage and production are reconciled the same way, but they could end up in different orders if they were created at different times and the source added a column in the middle of the table. An explicit column list would remove this risk.
 - **Channels accumulate:** 4 per table per load. Check with `SHOW CHANNELS IN SCHEMA <db>.<schema>_STAGE`.
 - **`chunk.rows` is used in two places**, chunking and the offset math, so change it only in Derive Table Attributes.
 - **Parameter substitution quirk:** `#{param}` isn't substituted inside EL string literals such as `${literal('#{x}')}`. Copy the parameter into an attribute first (see Set Table List).
