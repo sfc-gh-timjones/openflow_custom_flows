@@ -3,7 +3,7 @@
     "identifier": "2062dccc-6047-3bed-b32f-958639bc2e90",
     "instanceIdentifier": "ef63344a-01a0-1000-0000-00002096776f",
     "name": "SQL_Server_Views_Ingestion_copy",
-    "comments": "",
+    "comments": "Full-load daily ingestion of SQL Server views into Snowflake via Snowpipe Streaming.\n\nsnowflake_schema parameter controls the destination schema and supports two modes:\n  - Hard-coded: set to a fixed schema name (e.g. SQLSERVER) and all tables land there.\n  - Dynamic (mirrors SQLServer connector behaviour): set to ${dest.schema} and each table\n    lands in the schema derived from its source FQN (field 2 of database.schema.table).\n    NiFi evaluates the EL expression after parameter substitution, so the per-FlowFile\n    dest.schema attribute (set by Derive Table Attributes) is resolved at runtime.",
     "position": {
       "x": 568.0,
       "y": -48.0
@@ -1159,7 +1159,7 @@
         "identifier": "d5c73906-d1b9-4d29-a0c8-5cda9d946aa4",
         "instanceIdentifier": "24a48c84-b768-4ef8-a420-e5f7cd8ee513",
         "name": "Derive Table Attributes",
-        "comments": "Derives source.view (schema.table), dest.table, and dest.schema from FQN",
+        "comments": "Derives source.view (schema.table for SQL query), dest.table (uppercased table name), and dest.schema (uppercased schema name) from the source FQN.\ndest.schema can be referenced by setting snowflake_schema = ${dest.schema} in the parameter context to dynamically route each table to its source schema.",
         "position": {
           "x": -56.0,
           "y": 576.0
