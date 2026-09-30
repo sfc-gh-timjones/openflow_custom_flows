@@ -2301,63 +2301,62 @@
       "name": "SQL Server Views Ingestion Parameters",
       "parameters": [
         {
-          "name": "snowflake_database",
+          "name": "included_table_names",
+          "description": "Comma-separated fully-qualified SQL Server view names to ingest. Format: database.schema.table (3-part FQN required). Example: MyDB.dbo.Customers, MyDB.dbo.Orders",
           "sensitive": false,
-          "provided": false,
-          "value": "INGEST_DEMO"
+          "provided": false
+        },
+        {
+          "name": "snowflake_database",
+          "description": "Target Snowflake database.",
+          "sensitive": false,
+          "provided": false
         },
         {
           "name": "snowflake_schema",
+          "description": "Target Snowflake schema. Two modes: (1) Hard-coded \u2014 set to a fixed schema name (e.g. SQLSERVER) and all tables land there. (2) Dynamic \u2014 set to ${dest.schema} to route each table to the schema derived from its source FQN, mirroring SQLServer connector behaviour.",
           "sensitive": false,
-          "provided": false,
-          "value": "SQLSERVER"
+          "provided": false
         },
         {
           "name": "snowflake_warehouse",
+          "description": "Snowflake warehouse used for DDL operations (CREATE TABLE, TRUNCATE, INSERT OVERWRITE).",
           "sensitive": false,
-          "provided": false,
-          "value": "OPENFLOW_MERGE_WH"
-        },
-        {
-          "name": "sqlserver_user",
-          "sensitive": false,
-          "provided": false,
-          "value": "openflow_user"
-        },
-        {
-          "name": "sqlserver_connection_url",
-          "sensitive": false,
-          "provided": false,
-          "value": "jdbc:sqlserver://tjonessqlserver.database.windows.net:1433;database=openflow;encrypt=true;"
+          "provided": false
         },
         {
           "name": "snowflake_role",
+          "description": "Snowflake role used by the runtime. Must have CREATE TABLE, INSERT, and SELECT privileges on the target schema.",
+          "sensitive": false,
+          "provided": false
+        },
+        {
+          "name": "sqlserver_connection_url",
+          "description": "JDBC connection URL for SQL Server.",
           "sensitive": false,
           "provided": false,
-          "value": "OPENFLOW_RUNTIME_ROLE"
+          "value": "jdbc:sqlserver://<hostname>:1433;encrypt=false"
+        },
+        {
+          "name": "sqlserver_user",
+          "description": "SQL Server username.",
+          "sensitive": false,
+          "provided": false
         },
         {
           "name": "sqlserver_password",
+          "description": "SQL Server password.",
           "sensitive": true,
           "provided": false
         },
         {
-          "name": "included_table_names",
+          "name": "sqlserver_jdbc_driver",
+          "description": "Reference to the Microsoft JDBC driver JAR asset. Download from https://learn.microsoft.com/en-us/sql/connect/jdbc/download-microsoft-jdbc-driver-for-sql-server then upload via Openflow UI and select 'Reference asset'.",
           "sensitive": false,
-          "provided": false,
-          "value": "openflow.raw.CMC_AGAG_AGREEMENT, openflow.raw.CMC_CSCS_CLASS",
-          "description": "Comma-separated list of fully-qualified source table/view names: database.schema.table"
-        },
-        {
-          "name": "destination_schema_pattern",
-          "sensitive": false,
-          "provided": false,
-          "value": "${source.schema.name}",
-          "description": "Destination schema pattern. Use ${source.schema.name} to preserve source schema, or a fixed name for all tables in one schema."
+          "provided": false
         }
       ],
       "inheritedParameterContexts": [],
-      "description": "Standalone isolated parameters for SQL Server Views Ingestion",
       "componentType": "PARAMETER_CONTEXT"
     }
   },
