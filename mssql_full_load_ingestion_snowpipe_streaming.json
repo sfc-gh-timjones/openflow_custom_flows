@@ -3,7 +3,7 @@
     "identifier": "2062dccc-6047-3bed-b32f-958639bc2e90",
     "instanceIdentifier": "ef63344a-01a0-1000-0000-00002096776f",
     "name": "MSSQL Full Load Ingestion - Snowpipe Streaming",
-    "comments": "Full-load daily ingestion of SQL Server views into Snowflake via Snowpipe Streaming.\n\nsnowflake_schema parameter controls the destination schema and supports two modes:\n  - Hard-coded: set to a fixed schema name (e.g. SQLSERVER) and all tables land there.\n  - Dynamic (mirrors SQLServer connector behaviour): set to ${dest.schema} and each table\n    lands in the schema derived from its source FQN (field 2 of database.schema.table).\n    NiFi evaluates the EL expression after parameter substitution, so the per-FlowFile\n    dest.schema attribute (set by Derive Table Attributes) is resolved at runtime.",
+    "comments": "Daily full load of SQL Server views into Snowflake via Snowpipe Streaming, using a persistent stage schema and INSERT OVERWRITE for an atomic swap.\n\nPer table: fetch source schema -> create/reconcile production and stage (#{snowflake_schema}_STAGE) tables -> DELETE stage -> chunked SELECT -> exactly-once streaming into stage -> wait for all chunks -> INSERT OVERWRITE production.\n\nsnowflake_schema supports a fixed name or ${dest.schema} (per-source-schema routing, resolved per FlowFile at runtime).\n\nSee Custom_Flows/mssql_full_load_ingestion_snowpipe_streaming.md for full design notes.",
     "position": {
       "x": 568.0,
       "y": -48.0
@@ -15,7 +15,7 @@
         "identifier": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
         "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44",
         "name": "Overwrite Production from Stage",
-        "comments": "",
+        "comments": "INSERT OVERWRITE production from stage: atomic swap, readers see old data until commit. Caution: SELECT * matches by column position; stage and production are reconciled the same way but could differ in order if one was created at a different time than a mid-table column was added at the source.",
         "position": {
           "x": -64.0,
           "y": 3800.0
@@ -119,7 +119,7 @@
         "identifier": "95c057b3-f4b4-317e-a7b2-78480dfaeaa6",
         "instanceIdentifier": "426f8639-adbf-396e-905d-54f56b8b93f7",
         "name": "Extract Names",
-        "comments": "",
+        "comments": "Reads $.fqn from each split into the source.fqn attribute.",
         "position": {
           "x": -64.0,
           "y": 200.0
@@ -214,7 +214,7 @@
         "identifier": "3b673ea1-4060-3d6a-9828-84943b7220b4",
         "instanceIdentifier": "00d85693-f3e4-38c7-90c4-9e31e018b3ee",
         "name": "Trigger Ingestion",
-        "comments": "Generates the table list from included_table_names parameter",
+        "comments": "Starts one daily run. Schedule should be daily (CRON). Runs must not overlap: a second run would DELETE the stage table while the first is still streaming into it.",
         "position": {
           "x": -64.0,
           "y": -760.0
@@ -307,7 +307,7 @@
         "identifier": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
         "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569",
         "name": "Write to Snowflake Table",
-        "comments": "",
+        "comments": "Streams each chunk into the stage table. Exactly once: record offset = fragment.index * chunk.rows (deterministic, so a retried chunk skips rows already committed instead of duplicating them). Channel index = load.id + (fragment.index mod 4): 4 parallel channels per table, fresh each load. Concurrency Group + Max Tasks Per Group = 1 ensures chunks sharing a channel commit in order (a later chunk committing first would make an earlier chunk's rows look already loaded). Retry uses YIELD_PROCESSOR to preserve queue order.",
         "position": {
           "x": -64.0,
           "y": 2840.0
@@ -522,7 +522,7 @@
         "identifier": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
         "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857",
         "name": "Query MSSQL Object",
-        "comments": "",
+        "comments": "SELECT * from the view, split into chunks of ${chunk.rows} rows. Each chunk gets fragment.identifier/index/count. Output Batch Size MUST stay 0: fragment.count is only set when it is 0, and the gate needs it. Tradeoff: all chunks are released when the query finishes, so the content repository must hold the whole table.",
         "position": {
           "x": -64.0,
           "y": 2600.0
@@ -679,7 +679,7 @@
         "identifier": "b7530e10-e60e-3dad-97bd-80c6da5d2ea7",
         "instanceIdentifier": "8ae93d63-a7a9-355d-8639-68411c1027af",
         "name": "Split MSSQL Object List",
-        "comments": "",
+        "comments": "Emits one FlowFile per table. From here until Query MSSQL Object, each table is exactly ONE FlowFile, so every DDL/clear step runs once per table.",
         "position": {
           "x": -64.0,
           "y": -40.0
@@ -743,7 +743,7 @@
         "identifier": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
         "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c",
         "name": "Clear Stage Table",
-        "comments": "",
+        "comments": "DELETE FROM the stage table (not DROP, so the table and channels stay valid). Runs once per table, BEFORE chunking, so chunks never wipe each other.",
         "position": {
           "x": -64.0,
           "y": 2360.0
@@ -848,7 +848,7 @@
         "identifier": "cf160865-7bea-4588-a64e-3e16a559bea9",
         "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84",
         "name": "Create Production Table",
-        "comments": "Creates transient production table on first run if it doesn't exist",
+        "comments": "Creates the production table if it does not exist. Must be Permanent: Snowpipe Streaming rejects transient/temporary tables. All DDL runs BEFORE the query because the query replaces FlowFile content with Avro, and these steps need the JSON schema content.",
         "position": {
           "x": -64.0,
           "y": 1400.0
@@ -903,7 +903,7 @@
         "identifier": "154ac557-57fb-46dc-bc05-4778155d28ba",
         "instanceIdentifier": "a153f853-7ddf-403c-814a-13ea93e0a586",
         "name": "Create Stage Table",
-        "comments": "Creates transient stage table on first run if it doesn't exist",
+        "comments": "Creates the persistent stage table (Permanent, DATA_RETENTION_TIME_IN_DAYS=0) if it does not exist. Stage tables are NOT dropped between runs: dropping/recreating invalidated open Snowpipe Streaming channels (Invalid Ingest Channels warning).",
         "position": {
           "x": -64.0,
           "y": 1880.0
@@ -967,7 +967,7 @@
         "identifier": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
         "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734",
         "name": "Reconcile Production Schema",
-        "comments": "Alters production table schema to match source - adds new columns, drops removed columns, preserves grants",
+        "comments": "Alters the production table to match the source (add/drop columns, not-null changes). Column type changes Fail on purpose. Runs before the load so INSERT OVERWRITE sees matching columns.",
         "position": {
           "x": -64.0,
           "y": 1640.0
@@ -1023,7 +1023,7 @@
         "identifier": "07138de5-a890-4880-8eaa-93046c950fa9",
         "instanceIdentifier": "be410fa9-c18a-4b04-b589-23c0e55bf0c5",
         "name": "Build MSSQL Object List JSON",
-        "comments": "Converts comma-separated FQN list into JSON array for splitting",
+        "comments": "Turns the comma-separated FQN list into a JSON array [{\"fqn\":\"db.schema.view\"},...] so SplitJson can emit one FlowFile per table.",
         "position": {
           "x": -64.0,
           "y": -280.0
@@ -1067,7 +1067,7 @@
         "identifier": "d5c73906-d1b9-4d29-a0c8-5cda9d946aa4",
         "instanceIdentifier": "24a48c84-b768-4ef8-a420-e5f7cd8ee513",
         "name": "Derive Table Attributes",
-        "comments": "Derives source.view (quoted schema.table for SQL Server query), dest.table (unquoted uppercase for Snowflake), and dest.schema (unquoted uppercase for Snowflake) from the source FQN. Quotes are stripped from dest.table and dest.schema so Snowflake identifiers are plain uppercase strings. Set snowflake_schema = ${dest.schema} to use dynamic per-source-schema routing.",
+        "comments": "Parses source.fqn (database.schema.view, getDelimitedField is 1-based) into source.* attributes for SQL Server and uppercase unquoted dest.* attributes for Snowflake. Also sets: load.id (timestamp; makes streaming channels unique per load so yesterday's committed offsets never cause today's rows to be skipped) and chunk.rows (rows per chunk; the single source of truth used by both ExecuteSQL chunking and the Snowpipe record offset math - change it only here).",
         "position": {
           "x": -64.0,
           "y": 440.0
@@ -1134,7 +1134,7 @@
         "identifier": "a1b2c3d4-0001-4000-8000-ef1234567890",
         "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901",
         "name": "Log Table Load Failure",
-        "comments": "Logs table-level load failures to bulletin board for operational visibility",
+        "comments": "Single sink for all failure relationships. Must be RUNNING, otherwise failed FlowFiles sit in its queue. Check processor bulletins for the underlying error.",
         "position": {
           "x": 1840.0,
           "y": 1880.0
@@ -1174,7 +1174,7 @@
         "identifier": "61c3cb02-9e96-4c2d-b13d-bd7d0964a18b",
         "instanceIdentifier": "2e652554-866f-437b-bebe-d4e9c547425d",
         "name": "Set Table List",
-        "comments": "Resolves #{included_table_names} parameter into a FlowFile attribute so EL can reference it in the next step.",
+        "comments": "Copies #{included_table_names} into the table_list attribute. Needed because NiFi does not substitute #{param} references inside EL string literals such as ${literal('#{x}')}; referencing an attribute works.",
         "position": {
           "x": -64.0,
           "y": -520.0
@@ -1220,7 +1220,7 @@
         "identifier": "ff78fdce-a850-40b2-bc29-0d461040f568",
         "instanceIdentifier": "3ada250f-73ae-4347-ae33-7acd5b362585",
         "name": "Fetch Source Table Schema",
-        "comments": "Reads column metadata for the SQL Server view and outputs the JSON table schema consumed by the UpdateSnowflakeTable DDL steps.",
+        "comments": "Reads SQL Server column metadata and outputs the JSON table schema that UpdateSnowflakeTable requires (Table Schema Strategy = FlowFile Content expects JSON, NOT Avro). Pattern copied from the SQL Server connector's Perform Snapshot Load.",
         "position": {
           "x": -64.0,
           "y": 680.0
@@ -1307,7 +1307,7 @@
         "identifier": "25e28d78-1650-4905-ae48-f395473682f3",
         "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b",
         "name": "Create Snowflake Schema",
-        "comments": "Creates the destination schema (#{snowflake_schema}) if it does not exist.",
+        "comments": "Creates #{snowflake_schema} if missing (mirrors the connector). Role needs CREATE SCHEMA on the database.",
         "position": {
           "x": -64.0,
           "y": 920.0
@@ -1386,7 +1386,7 @@
         "identifier": "00132fbd-a35e-44f3-be76-ee3151c4d99a",
         "instanceIdentifier": "4c512d24-b1fe-4705-a555-374a00db6829",
         "name": "Create Stage Schema",
-        "comments": "Creates the destination schema (#{snowflake_schema}) if it does not exist.",
+        "comments": "Creates #{snowflake_schema}_STAGE if missing. Stage tables live in a separate schema with the same names as production so they can persist between runs.",
         "position": {
           "x": -64.0,
           "y": 1160.0
@@ -1465,7 +1465,7 @@
         "identifier": "23529d8f-1726-43e5-bd02-904202f8bfe7",
         "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044",
         "name": "Reconcile Stage Schema",
-        "comments": "Alters production table schema to match source - adds new columns, drops removed columns, preserves grants",
+        "comments": "Alters the stage table to match the source so schema drift is handled without dropping the table. Keeps stage and production column sets aligned for SELECT * in the overwrite.",
         "position": {
           "x": -64.0,
           "y": 2120.0
@@ -1521,7 +1521,7 @@
         "identifier": "6a9cf8b6-ae63-4070-8e7b-5ca304ba8415",
         "instanceIdentifier": "ab72e82b-5bbe-4626-be22-ad8c41b914be",
         "name": "Clear Chunk Content",
-        "comments": "Drops written rows from each chunk so the gate below merges empty FlowFiles",
+        "comments": "Empties each written chunk so the gate below merges empty FlowFiles instead of copying the table's data again on disk.",
         "position": {
           "x": -64.0,
           "y": 3080.0
@@ -1563,7 +1563,7 @@
         "identifier": "02399753-3237-465c-9bc4-71e3c93bbc8e",
         "instanceIdentifier": "47b37fb3-a3d7-47ac-86c2-6e5499deb7ad",
         "name": "Route by Chunk Count",
-        "comments": "Single-chunk tables go straight to the overwrite; multi-chunk tables wait for all chunks",
+        "comments": "fragment.count > 1 goes to the gate; single-chunk (or missing fragment.count) goes straight to the overwrite.",
         "position": {
           "x": -64.0,
           "y": 3320.0
@@ -1601,7 +1601,7 @@
         "identifier": "88713d62-5998-4e27-872d-4d84fa0cc7fd",
         "instanceIdentifier": "af472b84-5a53-4354-b68d-9891c8aaa1fe",
         "name": "Wait for All Chunks",
-        "comments": "Holds chunks until fragment.count chunks with the same fragment.identifier are written, then releases one FlowFile",
+        "comments": "Completion gate (same role as the connector's Check if All Rows Stored). MergeContent Defragment holds chunks until fragment.count chunks with the same fragment.identifier arrive, then emits ONE FlowFile, so INSERT OVERWRITE runs once per table after the full load. If any chunk fails, the bin never completes and is sent to failure after Max Bin Age (24h), so production keeps the previous day's data.",
         "position": {
           "x": -64.0,
           "y": 3560.0
