@@ -1128,7 +1128,7 @@
         },
         "properties": {
           "Replacement Strategy": "Always Replace",
-          "Replacement Value": "[${literal('#{included_table_names}'):replaceAll('\\s*,\\s*', '\"},{\"fqn\":\"'):prepend('{\"fqn\":\"'):append('\"}')}]",
+          "Replacement Value": "[${table_list:replaceAll('\\s*,\\s*', '\"},{\"fqn\":\"'):prepend('{\"fqn\":\"'):append('\"}')}]",
           "Evaluation Mode": "Entire text",
           "Line-by-Line Evaluation Mode": "All",
           "Character Set": "UTF-8",
@@ -1234,6 +1234,39 @@
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "61c3cb02-9e96-4c2d-b13d-bd7d0964a18b",
+        "instanceIdentifier": "2e652554-866f-437b-bebe-d4e9c547425d",
+        "name": "Set Table List",
+        "comments": "Resolves #{included_table_names} parameter into a FlowFile attribute so EL can reference it in the next step.",
+        "position": {
+          "x": -64.0,
+          "y": -160.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.0.0"
+        },
+        "properties": {
+          "table_list": "#{included_table_names}"
+        },
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "componentType": "PROCESSOR",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins"
       }
     ],
     "inputPorts": [],
@@ -1523,7 +1556,7 @@
           "instanceIdentifier": "00d85693-f3e4-38c7-90c4-9e31e018b3ee"
         },
         "destination": {
-          "id": "07138de5-a890-4880-8eaa-93046c950fa9",
+          "id": "61c3cb02-9e96-4c2d-b13d-bd7d0964a18b",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
           "name": "Build MSSQL Object List JSON",
@@ -1958,6 +1991,28 @@
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "a8afa180-8fd1-4d04-9c59-50b04b968001",
+        "instanceIdentifier": "f05db887-a5a4-48eb-96d1-9f339d5fb994",
+        "name": "",
+        "source": {
+          "id": "61c3cb02-9e96-4c2d-b13d-bd7d0964a18b",
+          "type": "PROCESSOR"
+        },
+        "destination": {
+          "id": "07138de5-a890-4880-8eaa-93046c950fa9",
+          "type": "PROCESSOR"
+        },
+        "selectedRelationships": [
+          "success"
+        ],
+        "flowFileExpiration": "0 sec",
+        "backPressureDataSizeThreshold": "1 GB",
+        "backPressureObjectThreshold": 10000,
+        "bends": [],
+        "labelIndex": 1,
+        "componentType": "CONNECTION"
       }
     ],
     "labels": [],
