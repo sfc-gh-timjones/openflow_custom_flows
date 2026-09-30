@@ -18,7 +18,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 2360.0
+          "y": 2600.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -310,7 +310,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 2120.0
+          "y": 2360.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowpipe.PutSnowpipeStreaming",
         "bundle": {
@@ -523,7 +523,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 1880.0
+          "y": 2120.0
         },
         "type": "org.apache.nifi.processors.standard.ExecuteSQL",
         "bundle": {
@@ -744,7 +744,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 1400.0
+          "y": 1640.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -849,7 +849,7 @@
         "comments": "Creates transient production table on first run if it doesn't exist",
         "position": {
           "x": -64.0,
-          "y": 920.0
+          "y": 1160.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -904,7 +904,7 @@
         "comments": "Creates transient stage table on first run if it doesn't exist",
         "position": {
           "x": -64.0,
-          "y": 1640.0
+          "y": 1880.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -959,7 +959,7 @@
         "comments": "Alters production table schema to match source - adds new columns, drops removed columns, preserves grants",
         "position": {
           "x": -64.0,
-          "y": 1160.0
+          "y": 1400.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -1015,7 +1015,7 @@
         "comments": "Drops stage table after successful production load to reduce clutter",
         "position": {
           "x": -64.0,
-          "y": 2600.0
+          "y": 2840.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -1228,7 +1228,7 @@
         "comments": "Logs table-level load failures to bulletin board for operational visibility",
         "position": {
           "x": 800.0,
-          "y": 1640.0
+          "y": 1880.0
         },
         "type": "org.apache.nifi.processors.standard.LogMessage",
         "bundle": {
@@ -1382,6 +1382,85 @@
         "yieldDuration": "1 sec",
         "bulletinLevel": "WARN",
         "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 3,
+        "retriedRelationships": [
+          "failure"
+        ],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "25e28d78-1650-4905-ae48-f395473682f3",
+        "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b",
+        "name": "Create Snowflake Schema",
+        "comments": "Creates the destination schema (#{snowflake_schema}) if it does not exist.",
+        "position": {
+          "x": -64.0,
+          "y": 920.0
+        },
+        "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeSchema",
+        "bundle": {
+          "group": "com.snowflake.openflow.runtime",
+          "artifact": "runtime-snowflake-processors-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Use Schema Creation Cache": "false",
+          "Object Identifier Resolution": "CASE_INSENSITIVE",
+          "Connection Pool": "3f09ac79-f582-395d-93b4-6f74b414a8fa",
+          "Schema Creation Cache Expiration Time": "30 minutes",
+          "Schema Name": "#{snowflake_schema}"
+        },
+        "propertyDescriptors": {
+          "Use Schema Creation Cache": {
+            "name": "Use Schema Creation Cache",
+            "displayName": "Use Schema Creation Cache",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Object Identifier Resolution": {
+            "name": "Object Identifier Resolution",
+            "displayName": "Object Identifier Resolution",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Connection Pool": {
+            "name": "Connection Pool",
+            "displayName": "Connection Pool",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Schema Creation Cache Expiration Time": {
+            "name": "Schema Creation Cache Expiration Time",
+            "displayName": "Schema Creation Cache Expiration Time",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Schema Name": {
+            "name": "Schema Name",
+            "displayName": "Schema Name",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
         "concurrentlySchedulableTaskCount": 1,
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
@@ -1565,7 +1644,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 1880.0
+            "y": 2120.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1604,7 +1683,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 2120.0
+            "y": 2360.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1643,7 +1722,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 1160.0
+            "y": 1400.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1682,7 +1761,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 2360.0
+            "y": 2600.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1721,7 +1800,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 920.0
+            "y": 1160.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1760,7 +1839,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 1640.0
+            "y": 1880.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1799,7 +1878,7 @@
         "bends": [
           {
             "x": 580.0,
-            "y": 1160.0
+            "y": 1400.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1838,7 +1917,7 @@
         "bends": [
           {
             "x": 660.0,
-            "y": 1160.0
+            "y": 1400.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1926,12 +2005,12 @@
           "instanceIdentifier": "3ada250f-73ae-4347-ae33-7acd5b362585"
         },
         "destination": {
-          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
+          "id": "25e28d78-1650-4905-ae48-f395473682f3",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Production Table",
+          "name": "Create Snowflake Schema",
           "comments": "",
-          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
+          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -2295,7 +2374,80 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 1400.0
+            "y": 1640.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "7f91d2f3-7057-49bb-ad25-4d1607b78125",
+        "instanceIdentifier": "997b4595-0170-4bcd-8891-775c60b5b000",
+        "source": {
+          "id": "25e28d78-1650-4905-ae48-f395473682f3",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Snowflake Schema",
+          "comments": "",
+          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
+        },
+        "destination": {
+          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Production Table",
+          "comments": "",
+          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "f6059b33-77d2-4e79-97a3-ad6df333048d",
+        "instanceIdentifier": "20c359a5-dd80-4e3b-8365-fa01f0eba525",
+        "source": {
+          "id": "25e28d78-1650-4905-ae48-f395473682f3",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Snowflake Schema",
+          "comments": "",
+          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 500.0,
+            "y": 920.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
