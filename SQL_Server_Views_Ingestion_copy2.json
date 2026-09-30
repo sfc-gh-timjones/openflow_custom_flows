@@ -18,7 +18,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 2600.0
+          "y": 3080.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -27,7 +27,7 @@
           "version": "2026.9.29.11"
         },
         "properties": {
-          "SQL Statement": "INSERT OVERWRITE INTO #{snowflake_database}.#{snowflake_schema}.${dest.table} SELECT * FROM #{snowflake_database}.#{snowflake_schema}.${dest.table:append('_STAGE')}",
+          "SQL Statement": "INSERT OVERWRITE INTO #{snowflake_database}.#{snowflake_schema}.${dest.table} SELECT * FROM #{snowflake_database}.#{snowflake_schema}_STAGE.${dest.table}",
           "Support Fragmented Transactions": "false",
           "Database Session AutoCommit": "true",
           "Transaction Timeout": null,
@@ -104,8 +104,8 @@
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 4,
         "autoTerminatedRelationships": [
-          "success",
-          "retry"
+          "retry",
+          "success"
         ],
         "scheduledState": "ENABLED",
         "retryCount": 10,
@@ -310,7 +310,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 2360.0
+          "y": 2840.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowpipe.PutSnowpipeStreaming",
         "bundle": {
@@ -321,10 +321,10 @@
         "properties": {
           "Account": null,
           "User": null,
-          "Table": "${dest.table:append('_STAGE')}",
+          "Table": "${dest.table}",
           "Concurrency Group": null,
           "Max Batch Size": "50000",
-          "Schema": "#{snowflake_schema}",
+          "Schema": "#{snowflake_schema}_STAGE",
           "Max Tasks Per Group": "1",
           "Record Offset": null,
           "Record Reader": "d7a61ebd-828b-365a-83c1-489bf302b185",
@@ -525,7 +525,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 2120.0
+          "y": 2600.0
         },
         "type": "org.apache.nifi.processors.standard.ExecuteSQL",
         "bundle": {
@@ -742,11 +742,11 @@
       {
         "identifier": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
         "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c",
-        "name": "Reset Stage Table",
+        "name": "Clear Stage Table",
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 1640.0
+          "y": 2360.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -755,7 +755,7 @@
           "version": "2026.9.29.11"
         },
         "properties": {
-          "SQL Statement": "DROP TABLE IF EXISTS #{snowflake_database}.#{snowflake_schema}.${dest.table:append('_STAGE')}",
+          "SQL Statement": "DELETE FROM #{snowflake_database}.#{snowflake_schema}_STAGE.${dest.table}",
           "Support Fragmented Transactions": "false",
           "Database Session AutoCommit": "true",
           "Transaction Timeout": null,
@@ -851,7 +851,7 @@
         "comments": "Creates transient production table on first run if it doesn't exist",
         "position": {
           "x": -64.0,
-          "y": 1160.0
+          "y": 1400.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -915,9 +915,9 @@
           "version": "2026.9.29.11"
         },
         "properties": {
-          "Table Name": "${dest.table:append('_STAGE')}",
+          "Table Name": "${dest.table}",
           "Update Type": "Create Table If Not Exists",
-          "Schema Name": "#{snowflake_schema}",
+          "Schema Name": "#{snowflake_schema}_STAGE",
           "Table Type": "Permanent",
           "Table Schema Strategy": "FlowFile Content",
           "Add Column Strategy": "Alter Table",
@@ -970,7 +970,7 @@
         "comments": "Alters production table schema to match source - adds new columns, drops removed columns, preserves grants",
         "position": {
           "x": -64.0,
-          "y": 1400.0
+          "y": 1640.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -1013,110 +1013,6 @@
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 3,
-        "retriedRelationships": [],
-        "backoffMechanism": "PENALIZE_FLOWFILE",
-        "maxBackoffPeriod": "10 mins",
-        "componentType": "PROCESSOR",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "812dc31e-1508-44f3-8296-00ae93fd79f5",
-        "instanceIdentifier": "646328ab-8c93-408d-a099-e457992e1854",
-        "name": "Drop Stage Table",
-        "comments": "Drops stage table after successful production load to reduce clutter",
-        "position": {
-          "x": -64.0,
-          "y": 2840.0
-        },
-        "type": "org.apache.nifi.processors.standard.PutSQL",
-        "bundle": {
-          "group": "org.apache.nifi",
-          "artifact": "nifi-standard-nar",
-          "version": "2026.9.29.11"
-        },
-        "properties": {
-          "SQL Statement": "DROP TABLE IF EXISTS #{snowflake_database}.#{snowflake_schema}.${dest.table:append('_STAGE')}",
-          "Support Fragmented Transactions": "false",
-          "Database Session AutoCommit": "true",
-          "Batch Size": "100",
-          "Obtain Generated Keys": "false",
-          "Rollback On Failure": "false",
-          "JDBC Connection Pool": "3f09ac79-f582-395d-93b4-6f74b414a8fa"
-        },
-        "propertyDescriptors": {
-          "SQL Statement": {
-            "name": "SQL Statement",
-            "displayName": "SQL Statement",
-            "identifiesControllerService": false,
-            "sensitive": false,
-            "dynamic": false
-          },
-          "Support Fragmented Transactions": {
-            "name": "Support Fragmented Transactions",
-            "displayName": "Support Fragmented Transactions",
-            "identifiesControllerService": false,
-            "sensitive": false,
-            "dynamic": false
-          },
-          "Database Session AutoCommit": {
-            "name": "Database Session AutoCommit",
-            "displayName": "Database Session AutoCommit",
-            "identifiesControllerService": false,
-            "sensitive": false,
-            "dynamic": false
-          },
-          "Transaction Timeout": {
-            "name": "Transaction Timeout",
-            "displayName": "Transaction Timeout",
-            "identifiesControllerService": false,
-            "sensitive": false,
-            "dynamic": false
-          },
-          "Batch Size": {
-            "name": "Batch Size",
-            "displayName": "Batch Size",
-            "identifiesControllerService": false,
-            "sensitive": false,
-            "dynamic": false
-          },
-          "Obtain Generated Keys": {
-            "name": "Obtain Generated Keys",
-            "displayName": "Obtain Generated Keys",
-            "identifiesControllerService": false,
-            "sensitive": false,
-            "dynamic": false
-          },
-          "Rollback On Failure": {
-            "name": "Rollback On Failure",
-            "displayName": "Rollback On Failure",
-            "identifiesControllerService": false,
-            "sensitive": false,
-            "dynamic": false
-          },
-          "JDBC Connection Pool": {
-            "name": "JDBC Connection Pool",
-            "displayName": "JDBC Connection Pool",
-            "identifiesControllerService": true,
-            "sensitive": false,
-            "dynamic": false
-          }
-        },
-        "style": {},
-        "schedulingPeriod": "0 sec",
-        "schedulingStrategy": "TIMER_DRIVEN",
-        "executionNode": "ALL",
-        "penaltyDuration": "30 sec",
-        "yieldDuration": "1 sec",
-        "bulletinLevel": "WARN",
-        "runDurationMillis": 25,
-        "concurrentlySchedulableTaskCount": 1,
-        "autoTerminatedRelationships": [
-          "success",
-          "failure",
-          "retry"
-        ],
-        "scheduledState": "ENABLED",
-        "retryCount": 0,
         "retriedRelationships": [],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
@@ -1483,6 +1379,141 @@
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "00132fbd-a35e-44f3-be76-ee3151c4d99a",
+        "instanceIdentifier": "4c512d24-b1fe-4705-a555-374a00db6829",
+        "name": "Create Stage Schema",
+        "comments": "Creates the destination schema (#{snowflake_schema}) if it does not exist.",
+        "position": {
+          "x": -64.0,
+          "y": 1160.0
+        },
+        "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeSchema",
+        "bundle": {
+          "group": "com.snowflake.openflow.runtime",
+          "artifact": "runtime-snowflake-processors-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Use Schema Creation Cache": "false",
+          "Object Identifier Resolution": "CASE_INSENSITIVE",
+          "Connection Pool": "3f09ac79-f582-395d-93b4-6f74b414a8fa",
+          "Schema Creation Cache Expiration Time": "30 minutes",
+          "Schema Name": "#{snowflake_schema}_STAGE"
+        },
+        "propertyDescriptors": {
+          "Use Schema Creation Cache": {
+            "name": "Use Schema Creation Cache",
+            "displayName": "Use Schema Creation Cache",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Object Identifier Resolution": {
+            "name": "Object Identifier Resolution",
+            "displayName": "Object Identifier Resolution",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Connection Pool": {
+            "name": "Connection Pool",
+            "displayName": "Connection Pool",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Schema Creation Cache Expiration Time": {
+            "name": "Schema Creation Cache Expiration Time",
+            "displayName": "Schema Creation Cache Expiration Time",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Schema Name": {
+            "name": "Schema Name",
+            "displayName": "Schema Name",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 3,
+        "retriedRelationships": [
+          "failure"
+        ],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "23529d8f-1726-43e5-bd02-904202f8bfe7",
+        "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044",
+        "name": "Reconcile Stage Schema",
+        "comments": "Alters production table schema to match source - adds new columns, drops removed columns, preserves grants",
+        "position": {
+          "x": -64.0,
+          "y": 2120.0
+        },
+        "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
+        "bundle": {
+          "group": "com.snowflake.openflow.runtime",
+          "artifact": "runtime-snowflake-processors-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Table Name": "${dest.table}",
+          "Update Type": "Alter Table",
+          "Schema Name": "#{snowflake_schema}_STAGE",
+          "Table Type": "Permanent",
+          "Table Schema Strategy": "FlowFile Content",
+          "Add Column Strategy": "Alter Table",
+          "Column Removal Strategy": "Drop Column",
+          "Drop Column Strategy": "Alter Table",
+          "Drop Not Null Strategy": "Alter Table",
+          "Add Not Null Strategy": "Alter Table",
+          "Alter Column Type Strategy": "Fail",
+          "Modify Primary Key Strategy": "Alter Table",
+          "Include Not Null Constraints": "true",
+          "Include Default Values": "false",
+          "Include Primary Key Constraints": "false",
+          "Use Table Metadata Cache": "false",
+          "Table Metadata Cache Expiration Time": "30 sec",
+          "Max Batch Size": "1",
+          "Object Identifier Resolution": "CASE_INSENSITIVE",
+          "Connection Pool": "3f09ac79-f582-395d-93b4-6f74b414a8fa"
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 3,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       }
     ],
     "inputPorts": [],
@@ -1654,8 +1685,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 2120.0
+            "x": 1140.0,
+            "y": 2640.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1693,8 +1724,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 2360.0
+            "x": 1220.0,
+            "y": 2880.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1732,8 +1763,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 1400.0
+            "x": 820.0,
+            "y": 1680.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1771,8 +1802,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 2600.0
+            "x": 1300.0,
+            "y": 3120.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1810,8 +1841,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 1160.0
+            "x": 740.0,
+            "y": 1440.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1849,8 +1880,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 1880.0
+            "x": 900.0,
+            "y": 1920.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1888,8 +1919,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 580.0,
-            "y": 1400.0
+            "x": 820.0,
+            "y": 1680.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -1927,8 +1958,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 660.0,
-            "y": 1400.0
+            "x": 820.0,
+            "y": 1680.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -2005,278 +2036,6 @@
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "03792f3d-f704-4fd7-aa7e-ca4f7390d54d",
-        "instanceIdentifier": "ac761ec7-8933-4107-8eb5-484efbfa7550",
-        "source": {
-          "id": "ff78fdce-a850-40b2-bc29-0d461040f568",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Fetch Source Table Schema",
-          "comments": "",
-          "instanceIdentifier": "3ada250f-73ae-4347-ae33-7acd5b362585"
-        },
-        "destination": {
-          "id": "25e28d78-1650-4905-ae48-f395473682f3",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Snowflake Schema",
-          "comments": "",
-          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "a4e4e65b-3536-4089-bc14-a8521b59e5ce",
-        "instanceIdentifier": "61a9e3f5-b9f8-497c-8d2b-cb5352f2d819",
-        "source": {
-          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Production Table",
-          "comments": "",
-          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
-        },
-        "destination": {
-          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Production Schema",
-          "comments": "",
-          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "399c457d-7a7d-4582-b822-056e3eae3bf5",
-        "instanceIdentifier": "91fa9be0-29cc-4507-8410-edc3ec345013",
-        "source": {
-          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Production Schema",
-          "comments": "",
-          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
-        },
-        "destination": {
-          "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reset Stage Table",
-          "comments": "",
-          "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "c02f1c3b-4e30-4437-b336-04b0bd29579c",
-        "instanceIdentifier": "0df7f5c4-3633-4d5f-9fae-31ab95049ff2",
-        "source": {
-          "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reset Stage Table",
-          "comments": "",
-          "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
-        },
-        "destination": {
-          "id": "154ac557-57fb-46dc-bc05-4778155d28ba",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Stage Table",
-          "comments": "",
-          "instanceIdentifier": "a153f853-7ddf-403c-814a-13ea93e0a586"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "fb4d3ac1-7136-4463-a776-da9212b6c2c8",
-        "instanceIdentifier": "c89d2297-df6f-403d-8414-f479a0d3f9c6",
-        "source": {
-          "id": "154ac557-57fb-46dc-bc05-4778155d28ba",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Stage Table",
-          "comments": "",
-          "instanceIdentifier": "a153f853-7ddf-403c-814a-13ea93e0a586"
-        },
-        "destination": {
-          "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Query MSSQL Object",
-          "comments": "",
-          "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "4f001ece-9b81-4cf1-a38b-fbc9c5517cd8",
-        "instanceIdentifier": "16c2a15d-0643-4cf9-a9b7-b9eabf5067dd",
-        "source": {
-          "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Query MSSQL Object",
-          "comments": "",
-          "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
-        },
-        "destination": {
-          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Write to Snowflake Table",
-          "comments": "",
-          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "a2af223d-ff66-490d-9c27-12b296c84b36",
-        "instanceIdentifier": "2d879d05-ded3-4e63-b020-1fd0c7a65a1b",
-        "source": {
-          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Write to Snowflake Table",
-          "comments": "",
-          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
-        },
-        "destination": {
-          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Overwrite Production from Stage",
-          "comments": "",
-          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "84c71baf-d9ec-4ebe-bdce-6c2362031f44",
-        "instanceIdentifier": "d465b577-b203-49ed-8094-63101cd16c50",
-        "source": {
-          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Overwrite Production from Stage",
-          "comments": "",
-          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
-        },
-        "destination": {
-          "id": "812dc31e-1508-44f3-8296-00ae93fd79f5",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Drop Stage Table",
-          "comments": "",
-          "instanceIdentifier": "646328ab-8c93-408d-a099-e457992e1854"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
         "identifier": "77af8f0e-8b38-435a-b713-a6db5b66ca57",
         "instanceIdentifier": "59051a29-2b80-45c6-8bef-8ed3def75849",
         "source": {
@@ -2307,7 +2066,7 @@
         "bends": [
           {
             "x": 500.0,
-            "y": 680.0
+            "y": 720.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -2345,8 +2104,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 580.0,
-            "y": 680.0
+            "x": 500.0,
+            "y": 720.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -2361,7 +2120,7 @@
           "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reset Stage Table",
+          "name": "Clear Stage Table",
           "comments": "",
           "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
         },
@@ -2384,44 +2143,10 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 1640.0
+            "x": 1060.0,
+            "y": 2400.0
           }
         ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "7f91d2f3-7057-49bb-ad25-4d1607b78125",
-        "instanceIdentifier": "997b4595-0170-4bcd-8891-775c60b5b000",
-        "source": {
-          "id": "25e28d78-1650-4905-ae48-f395473682f3",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Snowflake Schema",
-          "comments": "",
-          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
-        },
-        "destination": {
-          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Production Table",
-          "comments": "",
-          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -2457,8 +2182,504 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 500.0,
-            "y": 920.0
+            "x": 580.0,
+            "y": 960.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "43e73044-3dcc-49cf-ae64-dddb2d3d91f6",
+        "instanceIdentifier": "66cebb24-116d-4dd1-a056-73518914692d",
+        "source": {
+          "id": "ff78fdce-a850-40b2-bc29-0d461040f568",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Fetch Source Table Schema",
+          "comments": "",
+          "instanceIdentifier": "3ada250f-73ae-4347-ae33-7acd5b362585"
+        },
+        "destination": {
+          "id": "25e28d78-1650-4905-ae48-f395473682f3",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Snowflake Schema",
+          "comments": "",
+          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "abbbccc8-3934-4029-b76c-64ce2b1d7b0d",
+        "instanceIdentifier": "7dc5a35f-f091-47e0-a218-290835a1b7ee",
+        "source": {
+          "id": "25e28d78-1650-4905-ae48-f395473682f3",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Snowflake Schema",
+          "comments": "",
+          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
+        },
+        "destination": {
+          "id": "00132fbd-a35e-44f3-be76-ee3151c4d99a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "4c512d24-b1fe-4705-a555-374a00db6829"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "c9c80290-fe63-4a16-ad96-eda8af2ece47",
+        "instanceIdentifier": "7e23716c-7b05-4047-9a40-a9af18f14f4e",
+        "source": {
+          "id": "00132fbd-a35e-44f3-be76-ee3151c4d99a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "4c512d24-b1fe-4705-a555-374a00db6829"
+        },
+        "destination": {
+          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Production Table",
+          "comments": "",
+          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "fb39d723-421d-42a5-942d-6585e7d868ec",
+        "instanceIdentifier": "6c4204ee-e26c-433b-9e8f-9f77a79696d5",
+        "source": {
+          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Production Table",
+          "comments": "",
+          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
+        },
+        "destination": {
+          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Production Schema",
+          "comments": "",
+          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "224292fe-7544-48eb-b0a7-d42f8b581121",
+        "instanceIdentifier": "51fe40f1-f579-47fb-9683-64aa2eb5ae8b",
+        "source": {
+          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Production Schema",
+          "comments": "",
+          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
+        },
+        "destination": {
+          "id": "154ac557-57fb-46dc-bc05-4778155d28ba",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Stage Table",
+          "comments": "",
+          "instanceIdentifier": "a153f853-7ddf-403c-814a-13ea93e0a586"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "616205ed-169a-45d9-b1a7-0a0182918612",
+        "instanceIdentifier": "f4b1c5dd-0f3c-4609-bb07-93a0f3290588",
+        "source": {
+          "id": "154ac557-57fb-46dc-bc05-4778155d28ba",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Stage Table",
+          "comments": "",
+          "instanceIdentifier": "a153f853-7ddf-403c-814a-13ea93e0a586"
+        },
+        "destination": {
+          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "658c2d0f-ce6d-4e1a-ac30-103b4ded33a7",
+        "instanceIdentifier": "d29af219-87bb-4cd0-bc79-2885ebd4a1b7",
+        "source": {
+          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
+        },
+        "destination": {
+          "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Clear Stage Table",
+          "comments": "",
+          "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "e46ebd8f-3c35-4b93-90a2-c6ee199ef264",
+        "instanceIdentifier": "19eb0dcd-6558-4e59-b33b-aa95f57a1923",
+        "source": {
+          "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Clear Stage Table",
+          "comments": "",
+          "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
+        },
+        "destination": {
+          "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Query MSSQL Object",
+          "comments": "",
+          "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "083917e1-d4a2-4360-815e-0def5ec9d497",
+        "instanceIdentifier": "b3b64466-469a-4815-b0f7-07a88f731892",
+        "source": {
+          "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Query MSSQL Object",
+          "comments": "",
+          "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
+        },
+        "destination": {
+          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Write to Snowflake Table",
+          "comments": "",
+          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "43c70ebd-664f-459d-afbe-ae05cb630d69",
+        "instanceIdentifier": "87f4391f-22d7-4548-8b70-8fc3f81f4f07",
+        "source": {
+          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Write to Snowflake Table",
+          "comments": "",
+          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
+        },
+        "destination": {
+          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Overwrite Production from Stage",
+          "comments": "",
+          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "f829cb1d-57f5-4b2f-afd3-b5b7fe6679f2",
+        "instanceIdentifier": "ad2cc93e-4e07-4df2-9ccf-852f990ff583",
+        "source": {
+          "id": "00132fbd-a35e-44f3-be76-ee3151c4d99a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "4c512d24-b1fe-4705-a555-374a00db6829"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 660.0,
+            "y": 1200.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "ba43d647-d44c-4e47-9e56-ec0115c6fe23",
+        "instanceIdentifier": "aac4d0f7-487f-4d71-b5ae-4af792972899",
+        "source": {
+          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 980.0,
+            "y": 2160.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "29808e87-8fef-4d48-a763-c3bc02086e20",
+        "instanceIdentifier": "b0f86641-15bd-494d-b070-67a0b1a4dbe3",
+        "source": {
+          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "illegal alteration"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 980.0,
+            "y": 2160.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "cea23a8d-2b00-4aef-9f9f-bfd303577aca",
+        "instanceIdentifier": "da044fb9-163f-4c9c-a3d4-8cd56a36f488",
+        "source": {
+          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "table not found"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 980.0,
+            "y": 2160.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
