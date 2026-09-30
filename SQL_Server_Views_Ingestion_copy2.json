@@ -2010,7 +2010,7 @@
         "identifier": "b8c12cc1-d111-38d4-8aeb-6d97aeb12a16",
         "instanceIdentifier": "7f527559-85bc-350b-9371-885a1a93e258",
         "name": "SQL Server JDBC Connection Pool",
-        "comments": "",
+        "comments": "Download mssql-jdbc JAR from https://learn.microsoft.com/en-us/sql/connect/jdbc/download-microsoft-jdbc-driver-for-sql-server then upload as an asset and reference it via the sqlserver_jdbc_driver parameter.",
         "type": "org.apache.nifi.dbcp.DBCPConnectionPool",
         "bundle": {
           "group": "org.apache.nifi",
