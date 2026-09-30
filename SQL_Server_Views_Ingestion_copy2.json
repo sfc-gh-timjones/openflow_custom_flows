@@ -509,10 +509,12 @@
         "concurrentlySchedulableTaskCount": 8,
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
-        "retryCount": 10,
-        "retriedRelationships": [],
-        "backoffMechanism": "PENALIZE_FLOWFILE",
-        "maxBackoffPeriod": "10 mins",
+        "retryCount": 5,
+        "retriedRelationships": [
+          "failure"
+        ],
+        "backoffMechanism": "YIELD_PROCESSOR",
+        "maxBackoffPeriod": "5 mins",
         "componentType": "PROCESSOR",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
@@ -861,7 +863,7 @@
           "Table Name": "${dest.table}",
           "Update Type": "Create Table If Not Exists",
           "Schema Name": "#{snowflake_schema}",
-          "Table Type": "Transient",
+          "Table Type": "Permanent",
           "Table Schema Strategy": "FlowFile Content",
           "Add Column Strategy": "Alter Table",
           "Column Removal Strategy": "Drop Column",
@@ -916,7 +918,7 @@
           "Table Name": "${dest.table:append('_STAGE')}",
           "Update Type": "Create Table If Not Exists",
           "Schema Name": "#{snowflake_schema}",
-          "Table Type": "Transient",
+          "Table Type": "Permanent",
           "Table Schema Strategy": "FlowFile Content",
           "Add Column Strategy": "Alter Table",
           "Column Removal Strategy": "Drop Column",
@@ -931,9 +933,18 @@
           "Table Metadata Cache Expiration Time": "30 sec",
           "Max Batch Size": "1",
           "Object Identifier Resolution": "CASE_INSENSITIVE",
-          "Connection Pool": "3f09ac79-f582-395d-93b4-6f74b414a8fa"
+          "Connection Pool": "3f09ac79-f582-395d-93b4-6f74b414a8fa",
+          "Creation Parameters": "DATA_RETENTION_TIME_IN_DAYS = 0"
         },
-        "propertyDescriptors": {},
+        "propertyDescriptors": {
+          "Creation Parameters": {
+            "name": "Creation Parameters",
+            "displayName": "Creation Parameters",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
         "style": {},
         "schedulingPeriod": "0 sec",
         "schedulingStrategy": "TIMER_DRIVEN",
@@ -971,7 +982,7 @@
           "Table Name": "${dest.table}",
           "Update Type": "Alter Table",
           "Schema Name": "#{snowflake_schema}",
-          "Table Type": "Transient",
+          "Table Type": "Permanent",
           "Table Schema Strategy": "FlowFile Content",
           "Add Column Strategy": "Alter Table",
           "Column Removal Strategy": "Drop Column",
