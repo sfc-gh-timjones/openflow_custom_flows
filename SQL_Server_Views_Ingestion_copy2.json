@@ -2317,7 +2317,8 @@
           "name": "snowflake_schema",
           "description": "Target Snowflake schema. Two modes: (1) Hard-coded \u2014 set to a fixed schema name (e.g. SQLSERVER) and all tables land there. (2) Dynamic \u2014 set to ${dest.schema} to route each table to the schema derived from its source FQN, mirroring SQLServer connector behaviour.",
           "sensitive": false,
-          "provided": false
+          "provided": false,
+          "value": "${dest.schema}"
         },
         {
           "name": "snowflake_warehouse",
