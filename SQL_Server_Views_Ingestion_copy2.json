@@ -5,8 +5,8 @@
     "name": "SQL_Server_Views_Ingestion_copy",
     "comments": "",
     "position": {
-      "x": 1448.0,
-      "y": 328.0
+      "x": 568.0,
+      "y": -48.0
     },
     "processGroups": [],
     "remoteProcessGroups": [],
@@ -17,8 +17,8 @@
         "name": "Overwrite Production from Stage",
         "comments": "",
         "position": {
-          "x": 1624.0,
-          "y": -272.0
+          "x": -64.0,
+          "y": 2248.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -121,8 +121,8 @@
         "name": "Extract Names",
         "comments": "",
         "position": {
-          "x": 328.0,
-          "y": 152.0
+          "x": -56.0,
+          "y": 392.0
         },
         "type": "org.apache.nifi.processors.standard.EvaluateJsonPath",
         "bundle": {
@@ -216,8 +216,8 @@
         "name": "Trigger Ingestion",
         "comments": "Generates the table list from included_table_names parameter",
         "position": {
-          "x": 328.0,
-          "y": -296.0
+          "x": -56.0,
+          "y": -280.0
         },
         "type": "org.apache.nifi.processors.standard.GenerateFlowFile",
         "bundle": {
@@ -309,8 +309,8 @@
         "name": "Write View to Snowflake",
         "comments": "",
         "position": {
-          "x": 904.0,
-          "y": -280.0
+          "x": -64.0,
+          "y": 1776.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowpipe.PutSnowpipeStreaming",
         "bundle": {
@@ -522,8 +522,8 @@
         "name": "Query SQL Server View",
         "comments": "",
         "position": {
-          "x": 920.0,
-          "y": -64.0
+          "x": -80.0,
+          "y": 1544.0
         },
         "type": "org.apache.nifi.processors.standard.ExecuteSQL",
         "bundle": {
@@ -679,8 +679,8 @@
         "name": "Split Views List",
         "comments": "",
         "position": {
-          "x": 336.0,
-          "y": -40.0
+          "x": -64.0,
+          "y": 176.0
         },
         "type": "org.apache.nifi.processors.standard.SplitJson",
         "bundle": {
@@ -743,8 +743,8 @@
         "name": "Clear Stage Table",
         "comments": "",
         "position": {
-          "x": 912.0,
-          "y": 160.0
+          "x": -80.0,
+          "y": 1328.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -847,8 +847,8 @@
         "name": "Create Production Table",
         "comments": "Creates transient production table on first run if it doesn't exist",
         "position": {
-          "x": 728.0,
-          "y": 152.0
+          "x": -56.0,
+          "y": 792.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -902,8 +902,8 @@
         "name": "Create Stage Table",
         "comments": "Creates transient stage table on first run if it doesn't exist",
         "position": {
-          "x": 1128.0,
-          "y": 152.0
+          "x": -72.0,
+          "y": 1040.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -957,8 +957,8 @@
         "name": "Reconcile Production Schema",
         "comments": "Alters production table schema to match source - adds new columns, drops removed columns, preserves grants",
         "position": {
-          "x": 1224.0,
-          "y": -272.0
+          "x": -64.0,
+          "y": 2000.0
         },
         "type": "com.snowflake.openflow.runtime.processors.snowflake.UpdateSnowflakeTable",
         "bundle": {
@@ -1013,8 +1013,8 @@
         "name": "Drop Stage Table",
         "comments": "Drops stage table after successful production load to reduce clutter",
         "position": {
-          "x": 2024.0,
-          "y": -272.0
+          "x": -72.0,
+          "y": 2480.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -1161,8 +1161,8 @@
         "name": "Derive Table Attributes",
         "comments": "Derives source.view (schema.table), dest.table, and dest.schema from FQN",
         "position": {
-          "x": 728.0,
-          "y": -48.0
+          "x": -56.0,
+          "y": 576.0
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -1201,8 +1201,8 @@
         "name": "Log Table Load Failure",
         "comments": "Logs table-level load failures to bulletin board for operational visibility",
         "position": {
-          "x": 920.0,
-          "y": 480.0
+          "x": 1296.0,
+          "y": 1328.0
         },
         "type": "org.apache.nifi.processors.standard.LogMessage",
         "bundle": {
