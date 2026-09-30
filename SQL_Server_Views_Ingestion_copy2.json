@@ -2304,7 +2304,8 @@
           "name": "included_table_names",
           "description": "Comma-separated fully-qualified SQL Server view names to ingest. Format: \"database\".\"schema\".\"table\" (3-part FQN, double-quoted). Example: \"MyDB\".\"dbo\".\"Customers\", \"MyDB\".\"dbo\".\"Orders\"",
           "sensitive": false,
-          "provided": false
+          "provided": false,
+          "value": "\"openflow\".\"raw\".\"CMC_AGAG_AGREEMENT\", \"openflow\".\"raw\".\"CMC_CSCS_CLASS\", \"openflow\".\"raw\".\"CMC_CSPI_CS_PLAN\", \"openflow\".\"raw\".\"CMC_PRPR_PROV\""
         },
         {
           "name": "snowflake_database",
