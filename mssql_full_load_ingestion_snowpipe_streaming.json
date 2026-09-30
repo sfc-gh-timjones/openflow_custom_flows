@@ -18,7 +18,7 @@
         "comments": "",
         "position": {
           "x": -64.0,
-          "y": 3080.0
+          "y": 3800.0
         },
         "type": "org.apache.nifi.processors.standard.PutSQL",
         "bundle": {
@@ -329,7 +329,7 @@
           "Record Offset": null,
           "Record Reader": "d7a61ebd-828b-365a-83c1-489bf302b185",
           "Iceberg Enabled": "false",
-          "Snowpipe Channel Index": null,
+          "Snowpipe Channel Index": "${fragment.index:replaceEmpty('0'):mod(4)}",
           "Private Key Service": null,
           "Connection Strategy": "STANDARD",
           "Role": "#{snowflake_role}",
@@ -547,7 +547,7 @@
           "Normalize Table and Column Names": "false",
           "SQL Pre-Query": null,
           "Default Decimal Precision": "10",
-          "Max Rows Per FlowFile": "0",
+          "Max Rows Per FlowFile": "500000",
           "Content Output Strategy": "EMPTY"
         },
         "propertyDescriptors": {
@@ -1134,7 +1134,7 @@
         "name": "Log Table Load Failure",
         "comments": "Logs table-level load failures to bulletin board for operational visibility",
         "position": {
-          "x": 800.0,
+          "x": 1840.0,
           "y": 1880.0
         },
         "type": "org.apache.nifi.processors.standard.LogMessage",
@@ -1514,6 +1514,130 @@
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "6a9cf8b6-ae63-4070-8e7b-5ca304ba8415",
+        "instanceIdentifier": "ab72e82b-5bbe-4626-be22-ad8c41b914be",
+        "name": "Clear Chunk Content",
+        "comments": "Drops written rows from each chunk so the gate below merges empty FlowFiles",
+        "position": {
+          "x": -64.0,
+          "y": 3080.0
+        },
+        "type": "org.apache.nifi.processors.standard.ReplaceText",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Replacement Strategy": "Always Replace",
+          "Replacement Value": "",
+          "Evaluation Mode": "Entire text",
+          "Line-by-Line Evaluation Mode": "All",
+          "Character Set": "UTF-8",
+          "Maximum Buffer Size": "1 MB"
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "02399753-3237-465c-9bc4-71e3c93bbc8e",
+        "instanceIdentifier": "47b37fb3-a3d7-47ac-86c2-6e5499deb7ad",
+        "name": "Route by Chunk Count",
+        "comments": "Single-chunk tables go straight to the overwrite; multi-chunk tables wait for all chunks",
+        "position": {
+          "x": -64.0,
+          "y": 3320.0
+        },
+        "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Routing Strategy": "Route to Property name",
+          "chunked": "${fragment.count:gt(1)}"
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "88713d62-5998-4e27-872d-4d84fa0cc7fd",
+        "instanceIdentifier": "af472b84-5a53-4354-b68d-9891c8aaa1fe",
+        "name": "Wait for All Chunks",
+        "comments": "Holds chunks until fragment.count chunks with the same fragment.identifier are written, then releases one FlowFile",
+        "position": {
+          "x": -64.0,
+          "y": 3560.0
+        },
+        "type": "org.apache.nifi.processors.standard.MergeContent",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Merge Strategy": "Defragment",
+          "Merge Format": "Binary Concatenation",
+          "Attribute Strategy": "Keep Only Common Attributes",
+          "Delimiter Strategy": "Do Not Use Delimiters",
+          "Maximum number of Bins": "1000",
+          "Max Bin Age": "24 hours"
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "original"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       }
     ],
     "inputPorts": [],
@@ -1802,8 +1926,8 @@
         "prioritizers": [],
         "bends": [
           {
-            "x": 1300.0,
-            "y": 3120.0
+            "x": 1460.0,
+            "y": 3840.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -2498,40 +2622,6 @@
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "43c70ebd-664f-459d-afbe-ae05cb630d69",
-        "instanceIdentifier": "87f4391f-22d7-4548-8b70-8fc3f81f4f07",
-        "source": {
-          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Write to Snowflake Table",
-          "comments": "",
-          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
-        },
-        "destination": {
-          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Overwrite Production from Stage",
-          "comments": "",
-          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "success"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
         "identifier": "f829cb1d-57f5-4b2f-afd3-b5b7fe6679f2",
         "instanceIdentifier": "ad2cc93e-4e07-4df2-9ccf-852f990ff583",
         "source": {
@@ -2680,6 +2770,263 @@
           {
             "x": 980.0,
             "y": 2160.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "fa7e82e8-633a-4183-9946-e0f2e2b39220",
+        "instanceIdentifier": "2c3f3f3d-3ce4-4905-956b-c4f327d150cd",
+        "source": {
+          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Write to Snowflake Table",
+          "comments": "",
+          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
+        },
+        "destination": {
+          "id": "6a9cf8b6-ae63-4070-8e7b-5ca304ba8415",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Clear Chunk Content",
+          "comments": "",
+          "instanceIdentifier": "ab72e82b-5bbe-4626-be22-ad8c41b914be"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "2d69ca3e-96f4-4db2-b7ee-c62ee2b5ae5d",
+        "instanceIdentifier": "a560b096-3ca8-4f7d-b637-36e93d363b2d",
+        "source": {
+          "id": "6a9cf8b6-ae63-4070-8e7b-5ca304ba8415",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Clear Chunk Content",
+          "comments": "",
+          "instanceIdentifier": "ab72e82b-5bbe-4626-be22-ad8c41b914be"
+        },
+        "destination": {
+          "id": "02399753-3237-465c-9bc4-71e3c93bbc8e",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Route by Chunk Count",
+          "comments": "",
+          "instanceIdentifier": "47b37fb3-a3d7-47ac-86c2-6e5499deb7ad"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "111d6cda-00a5-4c98-ba00-7dac501452d2",
+        "instanceIdentifier": "38fe9d77-a4a9-42a9-a8cd-144a835574cd",
+        "source": {
+          "id": "02399753-3237-465c-9bc4-71e3c93bbc8e",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Route by Chunk Count",
+          "comments": "",
+          "instanceIdentifier": "47b37fb3-a3d7-47ac-86c2-6e5499deb7ad"
+        },
+        "destination": {
+          "id": "88713d62-5998-4e27-872d-4d84fa0cc7fd",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Wait for All Chunks",
+          "comments": "",
+          "instanceIdentifier": "af472b84-5a53-4354-b68d-9891c8aaa1fe"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "chunked"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "c33973b4-30fd-4c52-8a39-033c7f927142",
+        "instanceIdentifier": "54868698-8794-4b1e-8e85-cf9a52e969a1",
+        "source": {
+          "id": "88713d62-5998-4e27-872d-4d84fa0cc7fd",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Wait for All Chunks",
+          "comments": "",
+          "instanceIdentifier": "af472b84-5a53-4354-b68d-9891c8aaa1fe"
+        },
+        "destination": {
+          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Overwrite Production from Stage",
+          "comments": "",
+          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "merged"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "7bc92b94-e44c-4afc-80fb-7642351a7114",
+        "instanceIdentifier": "03a6fda3-f495-43b2-bf86-9053ecef317e",
+        "source": {
+          "id": "02399753-3237-465c-9bc4-71e3c93bbc8e",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Route by Chunk Count",
+          "comments": "",
+          "instanceIdentifier": "47b37fb3-a3d7-47ac-86c2-6e5499deb7ad"
+        },
+        "destination": {
+          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Overwrite Production from Stage",
+          "comments": "",
+          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "unmatched"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": -364.0,
+            "y": 3360.0
+          },
+          {
+            "x": -364.0,
+            "y": 3840.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "0cfc7c92-a696-4508-9b4d-7b03f2fcc534",
+        "instanceIdentifier": "baa08764-d487-4150-b364-a30198585974",
+        "source": {
+          "id": "6a9cf8b6-ae63-4070-8e7b-5ca304ba8415",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Clear Chunk Content",
+          "comments": "",
+          "instanceIdentifier": "ab72e82b-5bbe-4626-be22-ad8c41b914be"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 1300.0,
+            "y": 3120.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "64a27811-7de7-40b8-a2be-7ee3765eae41",
+        "instanceIdentifier": "2becc5c1-d004-46d5-9af5-ea59f4a4aca1",
+        "source": {
+          "id": "88713d62-5998-4e27-872d-4d84fa0cc7fd",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Wait for All Chunks",
+          "comments": "",
+          "instanceIdentifier": "af472b84-5a53-4354-b68d-9891c8aaa1fe"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 1380.0,
+            "y": 3600.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
