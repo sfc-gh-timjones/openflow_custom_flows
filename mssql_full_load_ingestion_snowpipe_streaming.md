@@ -140,3 +140,30 @@ The planned fork, `mssql_full_load_ingestion_copy_into.json`, would:
 2. run `BEGIN; DELETE FROM prod; COPY INTO prod ... MATCH_BY_COLUMN_NAME; COMMIT;`.
 
 It needs no stage table and no channels. COPY's load history makes retries idempotent, and the transaction acts as the completion gate. Streaming is designed for continuous low-latency writes, while COPY is often the better fit for large daily full reloads.
+
+## Processor reference (top to bottom)
+
+1. **Trigger Ingestion** (GenerateFlowFile): Starts a run by creating one empty FlowFile on a schedule. Set it to CRON driven (daily) with Execution = Primary node, so only one run happens at a time.
+2. **Set Table List** (UpdateAttribute): Copies the `included_table_names` parameter into a `table_list` attribute. This is needed because parameters aren't substituted inside Expression Language string literals.
+3. **Build MSSQL Object List JSON** (ReplaceText): Converts the comma-separated table list into a JSON array such as `[{"fqn":"db.schema.view"}, ...]`. This gives the next step a structure it can split.
+4. **Split MSSQL Object List** (SplitJson): Splits the JSON array into one FlowFile per table. From here until the query, every step runs exactly once per table.
+5. **Extract Names** (EvaluateJsonPath): Reads the `fqn` value from each split FlowFile into the `source.fqn` attribute. Later steps parse this name.
+6. **Derive Table Attributes** (UpdateAttribute): Parses the database, schema and view names out of `source.fqn` and builds uppercase Snowflake names (`dest.table`, `dest.schema`). It also sets `load.id`, which gives each load fresh streaming channels, and `chunk.rows`, the number of rows per chunk.
+7. **Fetch Source Table Schema** (MultiDatabaseFetchSourceTableSchema): Reads the view's column definitions from SQL Server and outputs them as a JSON table schema. The Snowflake create and reconcile steps use this schema.
+8. **Extract Column List** (EvaluateJsonPath): Saves the source column names into the `source.columns` attribute before the query replaces the FlowFile content. The final overwrite uses it to build an explicit column list.
+9. **Create Snowflake Schema** (UpdateSnowflakeSchema): Creates the production schema (`#{snowflake_schema}`) if it doesn't exist. It does nothing if the schema is already there.
+10. **Create Stage Schema** (UpdateSnowflakeSchema): Creates the stage schema (`#{snowflake_schema}_STAGE`) if it doesn't exist. Stage tables live here, with the same names as production.
+11. **Add Load Timestamp Column** (UpdateRecord): Adds a `_LOADED_AT` column to the schema JSON. This lets the production table steps create the column, and stops reconcile from dropping it.
+12. **Create Production Table** (UpdateSnowflakeTable): Creates the permanent production table from the schema if it doesn't exist. On later runs it leaves the existing table unchanged.
+13. **Reconcile Production Schema** (UpdateSnowflakeTable): Alters the production table to match the source by adding or dropping columns and changing nullability. Column type changes fail on purpose and go to the failure log.
+14. **Remove Load Timestamp Column** (UpdateRecord): Removes `_LOADED_AT` from the schema JSON again. Stage tables then contain only the source columns.
+15. **Create Stage Table** (UpdateSnowflakeTable): Creates the permanent stage table, with Time Travel retention 0, if it doesn't exist. The table is kept between runs so its streaming channels stay valid.
+16. **Reconcile Stage Schema** (UpdateSnowflakeTable): Alters the stage table to match the source schema. Source column changes are picked up without dropping the table.
+17. **Clear Stage Table** (PutSQL): Runs `DELETE FROM` on the stage table to empty it before the new load. It runs once per table, before chunking, so chunks never clear each other's rows.
+18. **Query MSSQL Object** (ExecuteSQL): Runs `SELECT *` against the SQL Server view and splits the result into Avro chunks of `chunk.rows` rows. Each chunk is tagged with its position and the total chunk count, which the later steps use.
+19. **Write to Snowflake Table** (PutSnowpipeStreaming): Streams each chunk into the stage table over 4 parallel channels, using exactly-once delivery. Each chunk always uses the same row offsets, so a retry skips rows Snowflake has already committed instead of duplicating them.
+20. **Clear Chunk Content** (ReplaceText): Empties each chunk once its rows have been written. This keeps the merge step from copying the table's data again on disk.
+21. **Route by Chunk Count** (RouteOnAttribute): Sends tables with more than one chunk to the completion gate. Single-chunk tables go straight to the overwrite.
+22. **Wait for All Chunks** (MergeContent, Defragment): Holds a table's chunks until every one of them has arrived, then releases a single FlowFile. If any chunk fails, the group never completes, and production keeps the previous load.
+23. **Overwrite Production from Stage** (PutSQL): Runs `INSERT OVERWRITE` into production from stage with an explicit column list, setting `_LOADED_AT = SYSDATE()`. The swap is atomic, so readers see the previous data until it commits.
+24. **Log Table Load Failure** (LogMessage): Receives every failure relationship and logs an error naming the table. It must be running, or failed FlowFiles queue up in front of it.
