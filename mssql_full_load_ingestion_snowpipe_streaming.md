@@ -38,6 +38,8 @@ All failure relationships route to **Log Table Load Failure** (LogMessage, level
 
 ## Parameters
 
+Parameter context: **SQL Server Ingestion Parameters**.
+
 | Parameter | Purpose |
 |---|---|
 | `included_table_names` | Comma-separated 3-part SQL Server FQNs: `db.schema.view, ...` |
@@ -121,9 +123,9 @@ Without offsets, retrying a partially committed chunk would duplicate its rows i
 
 | Failure | Result |
 |---|---|
-| Any DDL, clear or query step fails | Retries where configured, then Log. Production is untouched. |
+| Any DDL, clear or query step fails | Retried 3× (`failure`, and PutSQL `retry` for transient errors), then Log. Production is untouched. |
 | A chunk's write fails after retries | That chunk goes to Log. Its siblings never complete the gate, and after `Max Bin Age` (24h) they go to Log too. Production keeps the previous load. |
-| Overwrite fails | Log. Production keeps the previous load. The stage table holds the new data until the next run clears it. |
+| Overwrite fails | Retried 3× (`failure` and `retry`), then Log. Production keeps the previous load. The stage table holds the new data until the next run clears it. |
 
 The next daily run reloads the table from scratch, so there's no manual clean-up.
 
@@ -160,7 +162,7 @@ It needs no stage table and no channels. COPY's load history makes retries idemp
 15. **Create Stage Table** (UpdateSnowflakeTable): Creates the permanent stage table, with Time Travel retention 0, if it doesn't exist. The table is kept between runs so its streaming channels stay valid.
 16. **Reconcile Stage Schema** (UpdateSnowflakeTable): Alters the stage table to match the source schema. Source column changes are picked up without dropping the table.
 17. **Clear Stage Table** (PutSQL): Runs `DELETE FROM` on the stage table to empty it before the new load. It runs once per table, before chunking, so chunks never clear each other's rows.
-18. **Query MSSQL Object** (ExecuteSQL): Runs `SELECT *` against the SQL Server view and splits the result into Avro chunks of `chunk.rows` rows. Each chunk is tagged with its position and the total chunk count, which the later steps use.
+18. **Query MSSQL Object** (ExecuteSQL): Runs `SELECT *` against the SQL Server view and splits the result into Avro chunks of `chunk.rows` rows. Each chunk is tagged with its position and the total chunk count, which the later steps use. The query times out after 60 minutes (`Max Wait Time`).
 19. **Write to Snowflake Table** (PutSnowpipeStreaming): Streams each chunk into the stage table over 4 parallel channels, using exactly-once delivery. Each chunk always uses the same row offsets, so a retry skips rows Snowflake has already committed instead of duplicating them.
 20. **Clear Chunk Content** (ReplaceText): Empties each chunk once its rows have been written. This keeps the merge step from copying the table's data again on disk.
 21. **Route by Chunk Count** (RouteOnAttribute): Sends tables with more than one chunk to the completion gate. Single-chunk tables go straight to the overwrite.

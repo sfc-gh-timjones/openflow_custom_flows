@@ -104,12 +104,14 @@
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 4,
         "autoTerminatedRelationships": [
-          "retry",
           "success"
         ],
         "scheduledState": "ENABLED",
-        "retryCount": 10,
-        "retriedRelationships": [],
+        "retryCount": 3,
+        "retriedRelationships": [
+          "failure",
+          "retry"
+        ],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
@@ -214,7 +216,7 @@
         "identifier": "3b673ea1-4060-3d6a-9828-84943b7220b4",
         "instanceIdentifier": "00d85693-f3e4-38c7-90c4-9e31e018b3ee",
         "name": "Trigger Ingestion",
-        "comments": "Starts one daily run. Schedule should be daily (CRON). Runs must not overlap: a second run would DELETE the stage table while the first is still streaming into it.",
+        "comments": "Starts one daily run. Schedule should be daily (CRON). Runs must not overlap: a second run would DELETE the stage table while the first is still streaming into it. Execution is Primary node so a multi-node runtime starts only one run.",
         "position": {
           "x": -64.0,
           "y": -760.0
@@ -288,7 +290,7 @@
         "style": {},
         "schedulingPeriod": "0 0 0 * * ?",
         "schedulingStrategy": "CRON_DRIVEN",
-        "executionNode": "ALL",
+        "executionNode": "PRIMARY",
         "penaltyDuration": "30 sec",
         "yieldDuration": "1 sec",
         "bulletinLevel": "WARN",
@@ -522,7 +524,7 @@
         "identifier": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
         "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857",
         "name": "Query MSSQL Object",
-        "comments": "SELECT * from the view, split into chunks of ${chunk.rows} rows. Each chunk gets fragment.identifier/index/count. Output Batch Size MUST stay 0: fragment.count is only set when it is 0, and the gate needs it. Tradeoff: all chunks are released when the query finishes, so the content repository must hold the whole table.",
+        "comments": "SELECT * from the view, split into chunks of ${chunk.rows} rows. Each chunk gets fragment.identifier/index/count. Output Batch Size MUST stay 0: fragment.count is only set when it is 0, and the gate needs it. Tradeoff: all chunks are released when the query finishes, so the content repository must hold the whole table. Max Wait Time = 60 mins (SQL Server query timeout).",
         "position": {
           "x": -64.0,
           "y": 3320.0
@@ -535,7 +537,7 @@
         },
         "properties": {
           "Set Auto Commit": "true",
-          "Max Wait Time": "0 seconds",
+          "Max Wait Time": "60 mins",
           "SQL Query": "SELECT * FROM ${source.view}",
           "Database Connection Pooling Service": "b8c12cc1-d111-38d4-8aeb-6d97aeb12a16",
           "Default Decimal Scale": "0",
@@ -668,8 +670,10 @@
         "concurrentlySchedulableTaskCount": 4,
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
-        "retryCount": 10,
-        "retriedRelationships": [],
+        "retryCount": 3,
+        "retriedRelationships": [
+          "failure"
+        ],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
@@ -831,13 +835,12 @@
         "bulletinLevel": "WARN",
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 4,
-        "autoTerminatedRelationships": [
-          "retry"
-        ],
+        "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 3,
         "retriedRelationships": [
-          "failure"
+          "failure",
+          "retry"
         ],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
@@ -893,7 +896,9 @@
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 3,
-        "retriedRelationships": [],
+        "retriedRelationships": [
+          "failure"
+        ],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
@@ -957,7 +962,9 @@
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 3,
-        "retriedRelationships": [],
+        "retriedRelationships": [
+          "failure"
+        ],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
@@ -1013,7 +1020,9 @@
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 3,
-        "retriedRelationships": [],
+        "retriedRelationships": [
+          "failure"
+        ],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
@@ -1511,7 +1520,9 @@
         "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 3,
-        "retriedRelationships": [],
+        "retriedRelationships": [
+          "failure"
+        ],
         "backoffMechanism": "PENALIZE_FLOWFILE",
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
@@ -3415,6 +3426,84 @@
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "f71b42d3-cd2f-4011-979f-62d204f49712",
+        "instanceIdentifier": "102d6436-95c9-49ed-877b-ea37b990f44a",
+        "source": {
+          "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Clear Stage Table",
+          "comments": "",
+          "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "retry"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 1300.0,
+            "y": 3120.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "0a94fcc1-18be-4d07-ad18-76fe7f62a1f1",
+        "instanceIdentifier": "814de9f4-990f-439a-8463-9aaa766648ce",
+        "source": {
+          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Overwrite Production from Stage",
+          "comments": "",
+          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "retry"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [
+          {
+            "x": 1700.0,
+            "y": 4560.0
+          }
+        ],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       }
     ],
     "labels": [],
@@ -3979,7 +4068,7 @@
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       }
     ],
-    "parameterContextName": "SQL Server Views Ingestion Parameters",
+    "parameterContextName": "SQL Server Ingestion Parameters",
     "defaultFlowFileExpiration": "0 sec",
     "defaultBackPressureObjectThreshold": 10000,
     "defaultBackPressureDataSizeThreshold": "1 GB",
@@ -3993,8 +4082,8 @@
   },
   "externalControllerServices": {},
   "parameterContexts": {
-    "SQL Server Views Ingestion Parameters": {
-      "name": "SQL Server Views Ingestion Parameters",
+    "SQL Server Ingestion Parameters": {
+      "name": "SQL Server Ingestion Parameters",
       "parameters": [
         {
           "name": "included_table_names",
