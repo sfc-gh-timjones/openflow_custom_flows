@@ -200,10 +200,7 @@
         "bulletinLevel": "WARN",
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 8,
-        "autoTerminatedRelationships": [
-          "failure",
-          "unmatched"
-        ],
+        "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 10,
         "retriedRelationships": [],
@@ -732,8 +729,7 @@
         "runDurationMillis": 0,
         "concurrentlySchedulableTaskCount": 1,
         "autoTerminatedRelationships": [
-          "original",
-          "failure"
+          "original"
         ],
         "scheduledState": "ENABLED",
         "retryCount": 10,
@@ -1061,9 +1057,7 @@
         "bulletinLevel": "WARN",
         "runDurationMillis": 25,
         "concurrentlySchedulableTaskCount": 1,
-        "autoTerminatedRelationships": [
-          "failure"
-        ],
+        "autoTerminatedRelationships": [],
         "scheduledState": "ENABLED",
         "retryCount": 0,
         "retriedRelationships": [],
@@ -1143,10 +1137,10 @@
         "identifier": "a1b2c3d4-0001-4000-8000-ef1234567890",
         "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901",
         "name": "Log Table Load Failure",
-        "comments": "Single sink for all failure relationships. Must be RUNNING, otherwise failed FlowFiles sit in its queue. Check processor bulletins for the underlying error.",
+        "comments": "Single sink for all failures. Each failure first passes through a Tag Failure step, so the ERROR line includes reason, step, table, load_id and flowfile_uuid. Openflow ships runtime logs to the deployment's event table, so these lines (and the failing step's own ERROR/stack trace for the same flowfile_uuid) are queryable there, e.g. VALUE ILIKE '%LOAD_FAILED%'. Must be RUNNING.",
         "position": {
-          "x": 2080.0,
-          "y": 2600.0
+          "x": 1300.0,
+          "y": 1880.0
         },
         "type": "org.apache.nifi.processors.standard.LogMessage",
         "bundle": {
@@ -1156,7 +1150,7 @@
         },
         "properties": {
           "Log Level": "error",
-          "Log Message": "Table ${dest.table} failed to load. Check processor bulletins for details."
+          "Log Message": "LOAD_FAILED reason=${failure.reason} step=\"${failure.step}\" source=${source.fqn} target=${dest.table} load_id=${load.id} flowfile_uuid=${uuid} detail=\"${failure.detail}\" error=\"${executesql.error.message:replaceEmpty('not captured as an attribute - see the ERROR log from the failing step for this flowfile_uuid')}\""
         },
         "propertyDescriptors": {},
         "style": {},
@@ -1773,6 +1767,766 @@
         "maxBackoffPeriod": "10 mins",
         "componentType": "PROCESSOR",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "92fab54a-00ec-4d47-ab14-92c14bcb184e",
+        "instanceIdentifier": "b7ef3dd9-de1c-44c3-bf6b-66774604fc67",
+        "name": "Tag Failure: Build MSSQL Object List JSON",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Build MSSQL Object List JSON failed.",
+        "position": {
+          "x": 600.0,
+          "y": -280.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Build MSSQL Object List JSON",
+          "failure.reason": "TABLE_LIST_BUILD_FAILED",
+          "failure.detail": "Could not build the JSON table list from included_table_names."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "87024759-9072-4244-bcd2-8f63bd2ec35d",
+        "instanceIdentifier": "5c560557-c919-4ca1-a542-8d59fb976a4d",
+        "name": "Tag Failure: Split MSSQL Object List",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Split MSSQL Object List failed.",
+        "position": {
+          "x": 600.0,
+          "y": -40.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Split MSSQL Object List",
+          "failure.reason": "TABLE_LIST_SPLIT_FAILED",
+          "failure.detail": "The generated table list was not valid JSON; check included_table_names for stray quotes or brackets."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "2923c98f-eb86-413f-9945-8132e0fb3a36",
+        "instanceIdentifier": "7c64c273-62ed-4673-a520-be39db5b9ec5",
+        "name": "Tag Failure: Extract Names",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Extract Names failed.",
+        "position": {
+          "x": 600.0,
+          "y": 200.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Extract Names",
+          "failure.reason": "TABLE_LIST_PARSE_FAILED",
+          "failure.detail": "An entry in included_table_names could not be read (unmatched means it had no fqn value)."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "01f24f93-73d3-4da2-89e9-4bfd405e5ca2",
+        "instanceIdentifier": "1667b8ef-b987-4421-95ba-87b764d2241e",
+        "name": "Tag Failure: Fetch Source Table Schema",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Fetch Source Table Schema failed.",
+        "position": {
+          "x": 600.0,
+          "y": 680.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Fetch Source Table Schema",
+          "failure.reason": "SOURCE_SCHEMA_FETCH_FAILED",
+          "failure.detail": "Could not read column metadata from SQL Server: view not found (check the database.schema.view name and permissions) or connection/query error."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "0c4ddadb-48fb-497b-ab32-e0be475f643d",
+        "instanceIdentifier": "dd4d3ac6-2bde-4bad-b24c-e9a35edaf0ec",
+        "name": "Tag Failure: Extract Column List",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Extract Column List failed.",
+        "position": {
+          "x": 600.0,
+          "y": 920.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Extract Column List",
+          "failure.reason": "COLUMN_LIST_EXTRACT_FAILED",
+          "failure.detail": "The source schema JSON had no column names."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "43fdafca-48a2-43e9-a441-5b74595b63a4",
+        "instanceIdentifier": "0ccaa9fc-35e8-4c0b-b4db-56b111176093",
+        "name": "Tag Failure: Create Snowflake Schema",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Create Snowflake Schema failed.",
+        "position": {
+          "x": 600.0,
+          "y": 1160.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Create Snowflake Schema",
+          "failure.reason": "CREATE_SCHEMA_FAILED",
+          "failure.detail": "CREATE SCHEMA failed; check the role has CREATE SCHEMA on the database."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "66f01afd-a7d6-4eae-9d12-e1fe2f96a4a6",
+        "instanceIdentifier": "73d7cea4-0a65-40f0-9a9b-dc8824e02f4a",
+        "name": "Tag Failure: Create Stage Schema",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Create Stage Schema failed.",
+        "position": {
+          "x": 600.0,
+          "y": 1400.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Create Stage Schema",
+          "failure.reason": "CREATE_STAGE_SCHEMA_FAILED",
+          "failure.detail": "CREATE SCHEMA for the _STAGE schema failed; check the role has CREATE SCHEMA on the database."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "662d96cf-724f-4095-b98e-d8c237fed015",
+        "instanceIdentifier": "d91f6b47-2979-4286-a863-7fa32ea8b5ca",
+        "name": "Tag Failure: Add Load Timestamp Column",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Add Load Timestamp Column failed.",
+        "position": {
+          "x": 600.0,
+          "y": 1640.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Add Load Timestamp Column",
+          "failure.reason": "ADD_LOAD_TIMESTAMP_FAILED",
+          "failure.detail": "Could not add _LOADED_AT to the schema JSON; check the JSON Schema Reader and JSON Schema Writer services are enabled."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "b99d1533-e852-4c8a-a696-2985d155ed56",
+        "instanceIdentifier": "16f4e068-51f5-4673-9618-081e949cdd04",
+        "name": "Tag Failure: Create Production Table",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Create Production Table failed.",
+        "position": {
+          "x": 600.0,
+          "y": 1880.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Create Production Table",
+          "failure.reason": "CREATE_TABLE_FAILED",
+          "failure.detail": "CREATE TABLE for the production table failed; check privileges and that every source column type is supported."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "ec6a7cab-3ed4-46f1-8ef8-176b61756e42",
+        "instanceIdentifier": "67f34737-0489-4082-8533-4d83e1af9a18",
+        "name": "Tag Failure: Reconcile Production Schema",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Reconcile Production Schema failed.",
+        "position": {
+          "x": 600.0,
+          "y": 2120.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Reconcile Production Schema",
+          "failure.reason": "SCHEMA_RECONCILE_FAILED",
+          "failure.detail": "ALTER of the production table failed: illegal alteration (for example a source column type change, which is not applied automatically), table not found, or SQL error."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "a69bf74f-22d3-4c4b-8917-b6c652d72b83",
+        "instanceIdentifier": "a3197076-7f2b-450b-9175-0111fe6a0277",
+        "name": "Tag Failure: Remove Load Timestamp Column",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Remove Load Timestamp Column failed.",
+        "position": {
+          "x": 600.0,
+          "y": 2360.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Remove Load Timestamp Column",
+          "failure.reason": "REMOVE_LOAD_TIMESTAMP_FAILED",
+          "failure.detail": "Could not remove _LOADED_AT from the schema JSON; check the JSON Schema Reader and JSON Schema Writer services are enabled."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "4ead2a13-e1a6-4bd0-8548-b2ca5380491f",
+        "instanceIdentifier": "0e826e74-b29d-4321-9d2b-8c7a0ec7a252",
+        "name": "Tag Failure: Create Stage Table",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Create Stage Table failed.",
+        "position": {
+          "x": 600.0,
+          "y": 2600.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Create Stage Table",
+          "failure.reason": "CREATE_STAGE_TABLE_FAILED",
+          "failure.detail": "CREATE TABLE for the stage table failed; check privileges on the _STAGE schema."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "51ae0863-7d7a-4632-9952-2bba1d40dc96",
+        "instanceIdentifier": "cfd9cf39-0996-4489-a21f-49d5fda8eb1f",
+        "name": "Tag Failure: Reconcile Stage Schema",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Reconcile Stage Schema failed.",
+        "position": {
+          "x": 600.0,
+          "y": 2840.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Reconcile Stage Schema",
+          "failure.reason": "STAGE_SCHEMA_RECONCILE_FAILED",
+          "failure.detail": "ALTER of the stage table failed: illegal alteration (for example a source column type change), table not found, or SQL error."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "8e088847-7e0f-4dfc-9859-09c60260b496",
+        "instanceIdentifier": "92075599-aff3-4c43-9912-4e133cb9eaaf",
+        "name": "Tag Failure: Clear Stage Table",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Clear Stage Table failed.",
+        "position": {
+          "x": 600.0,
+          "y": 3080.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Clear Stage Table",
+          "failure.reason": "CLEAR_STAGE_FAILED",
+          "failure.detail": "DELETE FROM the stage table failed after retries (transient retry or permanent failure)."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "ead9c034-012a-426f-89b3-4c9377767213",
+        "instanceIdentifier": "1dd22cf8-8ba6-4256-a5c1-872d612956d9",
+        "name": "Tag Failure: Query MSSQL Object",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Query MSSQL Object failed.",
+        "position": {
+          "x": 600.0,
+          "y": 3320.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Query MSSQL Object",
+          "failure.reason": "SOURCE_QUERY_FAILED",
+          "failure.detail": "SELECT from the SQL Server view failed after retries; see error for the SQL Server message (timeout is 60 mins)."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "981ba5c0-2481-42fe-842c-58dd6bc1d9b6",
+        "instanceIdentifier": "5b8c98ef-be23-4800-aa24-d5c35396555f",
+        "name": "Tag Failure: Write to Snowflake Table",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Write to Snowflake Table failed.",
+        "position": {
+          "x": 600.0,
+          "y": 3560.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Write to Snowflake Table",
+          "failure.reason": "SNOWPIPE_UPLOAD_FAILED",
+          "failure.detail": "Snowpipe Streaming write of a chunk to the stage table failed after retries. Other chunks of this load will reach the gate and expire as CHUNK_GATE_FAILED."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "ea92bf8b-ef48-49dd-bfb3-b1fe1005be1a",
+        "instanceIdentifier": "080cee86-4087-449c-80b8-5deaa2e4b5b5",
+        "name": "Tag Failure: Clear Chunk Content",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Clear Chunk Content failed.",
+        "position": {
+          "x": 600.0,
+          "y": 3800.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Clear Chunk Content",
+          "failure.reason": "CLEAR_CHUNK_FAILED",
+          "failure.detail": "Could not empty a written chunk before the gate."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "150578f8-282c-4d44-9c0d-3b890a1c2870",
+        "instanceIdentifier": "64d551a3-4761-4064-ab39-103a45e3b694",
+        "name": "Tag Failure: Wait for All Chunks",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Wait for All Chunks failed.",
+        "position": {
+          "x": 600.0,
+          "y": 4280.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Wait for All Chunks",
+          "failure.reason": "CHUNK_GATE_FAILED",
+          "failure.detail": "Not all chunks of this load arrived within 24 hours, usually because a chunk failed earlier (look for SNOWPIPE_UPLOAD_FAILED with the same load_id). Production was not overwritten."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "9888b9e0-ac02-4f45-a954-e899ff4f7f7a",
+        "instanceIdentifier": "e4953172-f593-40d4-adaf-accb047501a2",
+        "name": "Tag Failure: Overwrite Production from Stage",
+        "comments": "Stamps failure.step / failure.reason / failure.detail so Log Table Load Failure can report why Overwrite Production from Stage failed.",
+        "position": {
+          "x": 600.0,
+          "y": 4520.0
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2026.9.29.11"
+        },
+        "properties": {
+          "Delete Attributes Expression": "",
+          "failure.step": "Overwrite Production from Stage",
+          "failure.reason": "OVERWRITE_PRODUCTION_FAILED",
+          "failure.detail": "INSERT OVERWRITE into production failed after retries (transient retry or permanent failure). Production keeps the previous load."
+        },
+        "propertyDescriptors": {},
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "30 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 0,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       }
     ],
     "inputPorts": [],
@@ -1915,318 +2669,6 @@
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "c0d0e0f0-0001-4000-8001-000000000001",
-        "instanceIdentifier": "d0e0f0a0-0001-4000-8001-000000000011",
-        "source": {
-          "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Query MSSQL Object",
-          "comments": "",
-          "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1380.0,
-            "y": 3360.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "c0d0e0f0-0002-4000-8001-000000000002",
-        "instanceIdentifier": "d0e0f0a0-0002-4000-8001-000000000012",
-        "source": {
-          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Write to Snowflake Table",
-          "comments": "",
-          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1460.0,
-            "y": 3600.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "c0d0e0f0-0003-4000-8001-000000000003",
-        "instanceIdentifier": "d0e0f0a0-0003-4000-8001-000000000013",
-        "source": {
-          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Production Schema",
-          "comments": "",
-          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 980.0,
-            "y": 2160.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "c0d0e0f0-0004-4000-8001-000000000004",
-        "instanceIdentifier": "d0e0f0a0-0004-4000-8001-000000000014",
-        "source": {
-          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Overwrite Production from Stage",
-          "comments": "",
-          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1700.0,
-            "y": 4560.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "c0d0e0f0-0005-4000-8001-000000000005",
-        "instanceIdentifier": "d0e0f0a0-0005-4000-8001-000000000015",
-        "source": {
-          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Production Table",
-          "comments": "",
-          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 900.0,
-            "y": 1920.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "c0d0e0f0-0006-4000-8001-000000000006",
-        "instanceIdentifier": "d0e0f0a0-0006-4000-8001-000000000016",
-        "source": {
-          "id": "154ac557-57fb-46dc-bc05-4778155d28ba",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Stage Table",
-          "comments": "",
-          "instanceIdentifier": "a153f853-7ddf-403c-814a-13ea93e0a586"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1140.0,
-            "y": 2640.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "aa0000000-0000-4000-8000-000000000099",
-        "instanceIdentifier": "bb0000000-0000-4000-8000-000000000099",
-        "source": {
-          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Production Schema",
-          "comments": "",
-          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "illegal alteration"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 980.0,
-            "y": 2160.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "aa1000000-0000-4000-8000-000000000099",
-        "instanceIdentifier": "bb1000000-0000-4000-8000-000000000099",
-        "source": {
-          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Production Schema",
-          "comments": "",
-          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "table not found"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 980.0,
-            "y": 2160.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
         "identifier": "a8afa180-8fd1-4d04-9c59-50b04b968001",
         "instanceIdentifier": "f05db887-a5a4-48eb-96d1-9f339d5fb994",
         "source": {
@@ -2295,162 +2737,6 @@
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "77af8f0e-8b38-435a-b713-a6db5b66ca57",
-        "instanceIdentifier": "59051a29-2b80-45c6-8bef-8ed3def75849",
-        "source": {
-          "id": "ff78fdce-a850-40b2-bc29-0d461040f568",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Fetch Source Table Schema",
-          "comments": "",
-          "instanceIdentifier": "3ada250f-73ae-4347-ae33-7acd5b362585"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 500.0,
-            "y": 720.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "2bc00285-a825-4f84-96eb-f14a57aa795e",
-        "instanceIdentifier": "3151a4c1-74c5-4564-aa1d-a205271c9709",
-        "source": {
-          "id": "ff78fdce-a850-40b2-bc29-0d461040f568",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Fetch Source Table Schema",
-          "comments": "",
-          "instanceIdentifier": "3ada250f-73ae-4347-ae33-7acd5b362585"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "table not found"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 500.0,
-            "y": 720.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "03589b8a-eaa3-425f-80d5-252f4eba6bb2",
-        "instanceIdentifier": "9043bf4c-bba4-45f1-bfa7-ccd90d642c34",
-        "source": {
-          "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Clear Stage Table",
-          "comments": "",
-          "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1300.0,
-            "y": 3120.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "f6059b33-77d2-4e79-97a3-ad6df333048d",
-        "instanceIdentifier": "20c359a5-dd80-4e3b-8365-fa01f0eba525",
-        "source": {
-          "id": "25e28d78-1650-4905-ae48-f395473682f3",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Snowflake Schema",
-          "comments": "",
-          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 660.0,
-            "y": 1200.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
         "identifier": "083917e1-d4a2-4360-815e-0def5ec9d497",
         "instanceIdentifier": "b3b64466-469a-4815-b0f7-07a88f731892",
         "source": {
@@ -2479,162 +2765,6 @@
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
         "bends": [],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "f829cb1d-57f5-4b2f-afd3-b5b7fe6679f2",
-        "instanceIdentifier": "ad2cc93e-4e07-4df2-9ccf-852f990ff583",
-        "source": {
-          "id": "00132fbd-a35e-44f3-be76-ee3151c4d99a",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Create Stage Schema",
-          "comments": "",
-          "instanceIdentifier": "4c512d24-b1fe-4705-a555-374a00db6829"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 740.0,
-            "y": 1440.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "ba43d647-d44c-4e47-9e56-ec0115c6fe23",
-        "instanceIdentifier": "aac4d0f7-487f-4d71-b5ae-4af792972899",
-        "source": {
-          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Stage Schema",
-          "comments": "",
-          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1220.0,
-            "y": 2880.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "29808e87-8fef-4d48-a763-c3bc02086e20",
-        "instanceIdentifier": "b0f86641-15bd-494d-b070-67a0b1a4dbe3",
-        "source": {
-          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Stage Schema",
-          "comments": "",
-          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "illegal alteration"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1220.0,
-            "y": 2880.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "cea23a8d-2b00-4aef-9f9f-bfd303577aca",
-        "instanceIdentifier": "da044fb9-163f-4c9c-a3d4-8cd56a36f488",
-        "source": {
-          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Reconcile Stage Schema",
-          "comments": "",
-          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "table not found"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1220.0,
-            "y": 2880.0
-          }
-        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -2812,84 +2942,6 @@
           {
             "x": -364.0,
             "y": 4800.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "0cfc7c92-a696-4508-9b4d-7b03f2fcc534",
-        "instanceIdentifier": "baa08764-d487-4150-b364-a30198585974",
-        "source": {
-          "id": "6a9cf8b6-ae63-4070-8e7b-5ca304ba8415",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Clear Chunk Content",
-          "comments": "",
-          "instanceIdentifier": "ab72e82b-5bbe-4626-be22-ad8c41b914be"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1540.0,
-            "y": 3840.0
-          }
-        ],
-        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
-        "loadBalanceCompression": "DO_NOT_COMPRESS",
-        "componentType": "CONNECTION",
-        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
-      },
-      {
-        "identifier": "64a27811-7de7-40b8-a2be-7ee3765eae41",
-        "instanceIdentifier": "2becc5c1-d004-46d5-9af5-ea59f4a4aca1",
-        "source": {
-          "id": "88713d62-5998-4e27-872d-4d84fa0cc7fd",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Wait for All Chunks",
-          "comments": "",
-          "instanceIdentifier": "af472b84-5a53-4354-b68d-9891c8aaa1fe"
-        },
-        "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
-          "type": "PROCESSOR",
-          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
-          "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
-        },
-        "labelIndex": 1,
-        "zIndex": 0,
-        "selectedRelationships": [
-          "failure"
-        ],
-        "backPressureObjectThreshold": 10000,
-        "backPressureDataSizeThreshold": "1 GB",
-        "flowFileExpiration": "0 sec",
-        "prioritizers": [],
-        "bends": [
-          {
-            "x": 1620.0,
-            "y": 4320.0
           }
         ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
@@ -3272,23 +3324,23 @@
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "fc55e42c-aee5-42e3-aeb9-d81e5ec73344",
-        "instanceIdentifier": "5c275d2e-4255-42af-a5a1-7068646ef0c0",
+        "identifier": "75cb70fa-278e-494d-bb67-c6a8ed94061a",
+        "instanceIdentifier": "56847edb-1104-4e58-a6fb-010fea196b5f",
         "source": {
-          "id": "5d9740ad-bf1a-427f-9426-878594d15fce",
+          "id": "07138de5-a890-4880-8eaa-93046c950fa9",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Extract Column List",
+          "name": "Build MSSQL Object List JSON",
           "comments": "",
-          "instanceIdentifier": "6929f0c4-debf-42ed-9245-766b929a39c5"
+          "instanceIdentifier": "be410fa9-c18a-4b04-b589-23c0e55bf0c5"
         },
         "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "id": "92fab54a-00ec-4d47-ab14-92c14bcb184e",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
+          "name": "Tag Failure: Build MSSQL Object List JSON",
           "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+          "instanceIdentifier": "b7ef3dd9-de1c-44c3-bf6b-66774604fc67"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -3299,27 +3351,22 @@
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [
-          {
-            "x": 580.0,
-            "y": 960.0
-          }
-        ],
+        "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "e46170a4-92f7-4734-b546-9a2f2c2b8685",
-        "instanceIdentifier": "65905939-eeb3-4e17-9115-a1f5d04fdfd2",
+        "identifier": "ea75217c-9312-4cc6-b018-c09288816d9d",
+        "instanceIdentifier": "245d97bf-bc1b-483e-bc35-9bddda9cd86c",
         "source": {
-          "id": "5d9740ad-bf1a-427f-9426-878594d15fce",
+          "id": "92fab54a-00ec-4d47-ab14-92c14bcb184e",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Extract Column List",
+          "name": "Tag Failure: Build MSSQL Object List JSON",
           "comments": "",
-          "instanceIdentifier": "6929f0c4-debf-42ed-9245-766b929a39c5"
+          "instanceIdentifier": "b7ef3dd9-de1c-44c3-bf6b-66774604fc67"
         },
         "destination": {
           "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
@@ -3332,26 +3379,432 @@
         "labelIndex": 1,
         "zIndex": 0,
         "selectedRelationships": [
-          "unmatched"
+          "success"
         ],
         "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [
-          {
-            "x": 580.0,
-            "y": 960.0
-          }
-        ],
+        "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "333936c9-30f0-467d-864a-0f2130d5bb79",
-        "instanceIdentifier": "f17abb0d-6663-417c-8bc4-c311b3085400",
+        "identifier": "ffb6c644-a3c0-4ad5-911b-49983c0f6f09",
+        "instanceIdentifier": "4356bf87-1f5c-44fd-8776-5cc70dd1eaed",
+        "source": {
+          "id": "b7530e10-e60e-3dad-97bd-80c6da5d2ea7",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Split MSSQL Object List",
+          "comments": "",
+          "instanceIdentifier": "8ae93d63-a7a9-355d-8639-68411c1027af"
+        },
+        "destination": {
+          "id": "87024759-9072-4244-bcd2-8f63bd2ec35d",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Split MSSQL Object List",
+          "comments": "",
+          "instanceIdentifier": "5c560557-c919-4ca1-a542-8d59fb976a4d"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "00447693-4ec6-4bfe-aff2-34ac06a6d3cb",
+        "instanceIdentifier": "f3027096-c6a9-4ec3-a27f-3fe4f6db89a5",
+        "source": {
+          "id": "87024759-9072-4244-bcd2-8f63bd2ec35d",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Split MSSQL Object List",
+          "comments": "",
+          "instanceIdentifier": "5c560557-c919-4ca1-a542-8d59fb976a4d"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "b0b7db0a-a63b-4583-ba85-88fafdf5fe1c",
+        "instanceIdentifier": "7d786498-ba56-4cc0-b428-dbd09dda2841",
+        "source": {
+          "id": "95c057b3-f4b4-317e-a7b2-78480dfaeaa6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Extract Names",
+          "comments": "",
+          "instanceIdentifier": "426f8639-adbf-396e-905d-54f56b8b93f7"
+        },
+        "destination": {
+          "id": "2923c98f-eb86-413f-9945-8132e0fb3a36",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Extract Names",
+          "comments": "",
+          "instanceIdentifier": "7c64c273-62ed-4673-a520-be39db5b9ec5"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure",
+          "unmatched"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "1d1dde45-a537-4ee2-802e-ce3c245ac6a6",
+        "instanceIdentifier": "af9a0c8a-6293-4a89-b53e-605e6c576900",
+        "source": {
+          "id": "2923c98f-eb86-413f-9945-8132e0fb3a36",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Extract Names",
+          "comments": "",
+          "instanceIdentifier": "7c64c273-62ed-4673-a520-be39db5b9ec5"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "657e6fd6-20bc-40d6-bd99-28bcc040772f",
+        "instanceIdentifier": "9a92c5f3-e074-4d7c-8329-1f33a3b8a233",
+        "source": {
+          "id": "ff78fdce-a850-40b2-bc29-0d461040f568",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Fetch Source Table Schema",
+          "comments": "",
+          "instanceIdentifier": "3ada250f-73ae-4347-ae33-7acd5b362585"
+        },
+        "destination": {
+          "id": "01f24f93-73d3-4da2-89e9-4bfd405e5ca2",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Fetch Source Table Schema",
+          "comments": "",
+          "instanceIdentifier": "1667b8ef-b987-4421-95ba-87b764d2241e"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure",
+          "table not found"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "26f59197-7ed4-48f0-8fca-19f08c62db83",
+        "instanceIdentifier": "0f5494c8-0a46-4213-b4b8-87019371cb91",
+        "source": {
+          "id": "01f24f93-73d3-4da2-89e9-4bfd405e5ca2",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Fetch Source Table Schema",
+          "comments": "",
+          "instanceIdentifier": "1667b8ef-b987-4421-95ba-87b764d2241e"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "12fa1567-6366-4e9f-b527-0707aad0ceb5",
+        "instanceIdentifier": "5b430892-d112-43f4-a77f-d6eee2efb1a6",
+        "source": {
+          "id": "5d9740ad-bf1a-427f-9426-878594d15fce",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Extract Column List",
+          "comments": "",
+          "instanceIdentifier": "6929f0c4-debf-42ed-9245-766b929a39c5"
+        },
+        "destination": {
+          "id": "0c4ddadb-48fb-497b-ab32-e0be475f643d",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Extract Column List",
+          "comments": "",
+          "instanceIdentifier": "dd4d3ac6-2bde-4bad-b24c-e9a35edaf0ec"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure",
+          "unmatched"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "af9d6f96-a2c7-40f9-9bc6-18ff1d0f38c1",
+        "instanceIdentifier": "f5dd3562-5c52-4176-b4a3-2df8c0b228bb",
+        "source": {
+          "id": "0c4ddadb-48fb-497b-ab32-e0be475f643d",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Extract Column List",
+          "comments": "",
+          "instanceIdentifier": "dd4d3ac6-2bde-4bad-b24c-e9a35edaf0ec"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "e5067ba5-b92c-48c4-8226-9ee4039bd8ff",
+        "instanceIdentifier": "8e73e4be-1740-49f5-9da3-e716afa702bb",
+        "source": {
+          "id": "25e28d78-1650-4905-ae48-f395473682f3",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Snowflake Schema",
+          "comments": "",
+          "instanceIdentifier": "2554c313-dc59-435d-8566-f9c2760ecf1b"
+        },
+        "destination": {
+          "id": "43fdafca-48a2-43e9-a441-5b74595b63a4",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Snowflake Schema",
+          "comments": "",
+          "instanceIdentifier": "0ccaa9fc-35e8-4c0b-b4db-56b111176093"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "cbf196e6-3760-4221-bc86-3636c31bb2a2",
+        "instanceIdentifier": "80dd28ff-fa21-497d-935b-0ce6a9ae4123",
+        "source": {
+          "id": "43fdafca-48a2-43e9-a441-5b74595b63a4",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Snowflake Schema",
+          "comments": "",
+          "instanceIdentifier": "0ccaa9fc-35e8-4c0b-b4db-56b111176093"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "1feba9ed-e745-4c20-8b15-269acfda5ac9",
+        "instanceIdentifier": "bd404e80-2e13-4f1e-9068-6353a068c04d",
+        "source": {
+          "id": "00132fbd-a35e-44f3-be76-ee3151c4d99a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "4c512d24-b1fe-4705-a555-374a00db6829"
+        },
+        "destination": {
+          "id": "66f01afd-a7d6-4eae-9d12-e1fe2f96a4a6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "73d7cea4-0a65-40f0-9a9b-dc8824e02f4a"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "c043ca46-76f1-4e14-936e-7927389054c8",
+        "instanceIdentifier": "434e44c0-6439-4ed1-bb45-9c8bfdf55ade",
+        "source": {
+          "id": "66f01afd-a7d6-4eae-9d12-e1fe2f96a4a6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "73d7cea4-0a65-40f0-9a9b-dc8824e02f4a"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "294f8aae-4a91-4e50-baf8-3c26aa548183",
+        "instanceIdentifier": "b8262d18-db57-43dc-b712-5f4d06b47297",
         "source": {
           "id": "a2978ed3-9737-4ff9-b638-8fa1c4211551",
           "type": "PROCESSOR",
@@ -3361,12 +3814,12 @@
           "instanceIdentifier": "a2e62f18-2272-4702-9b0f-1b1e471baf89"
         },
         "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "id": "662d96cf-724f-4095-b98e-d8c237fed015",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
+          "name": "Tag Failure: Add Load Timestamp Column",
           "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+          "instanceIdentifier": "d91f6b47-2979-4286-a863-7fa32ea8b5ca"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -3377,20 +3830,187 @@
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [
-          {
-            "x": 820.0,
-            "y": 1680.0
-          }
-        ],
+        "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "a9f5996d-dc5d-407f-83e5-33e3ae7eb3d3",
-        "instanceIdentifier": "698cf190-2ee6-4e58-922d-d2870ae7d018",
+        "identifier": "355c4fd1-344f-4617-abd5-2756cdf7afe8",
+        "instanceIdentifier": "a2b3a5eb-31e3-4131-84ea-56adb13d6917",
+        "source": {
+          "id": "662d96cf-724f-4095-b98e-d8c237fed015",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Add Load Timestamp Column",
+          "comments": "",
+          "instanceIdentifier": "d91f6b47-2979-4286-a863-7fa32ea8b5ca"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "52008915-7858-4949-88a7-e9da4c0535a6",
+        "instanceIdentifier": "5bc14643-eec3-495e-a2d2-a057b10a851a",
+        "source": {
+          "id": "cf160865-7bea-4588-a64e-3e16a559bea9",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Production Table",
+          "comments": "",
+          "instanceIdentifier": "f74a19c5-3100-40d6-a292-46e8c9154d84"
+        },
+        "destination": {
+          "id": "b99d1533-e852-4c8a-a696-2985d155ed56",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Production Table",
+          "comments": "",
+          "instanceIdentifier": "16f4e068-51f5-4673-9618-081e949cdd04"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "d27463e5-48b6-43ee-a23c-f5f58c566563",
+        "instanceIdentifier": "6472d005-ead0-4988-8819-e551879fc35b",
+        "source": {
+          "id": "b99d1533-e852-4c8a-a696-2985d155ed56",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Production Table",
+          "comments": "",
+          "instanceIdentifier": "16f4e068-51f5-4673-9618-081e949cdd04"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "6271e7ff-5dc0-466b-ae97-c1d67607a984",
+        "instanceIdentifier": "22bc7a43-fd39-4c90-ae1c-eef05a923674",
+        "source": {
+          "id": "d91a6af6-3b3c-4953-96da-bdc10b11f535",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Production Schema",
+          "comments": "",
+          "instanceIdentifier": "a1a38310-0201-41a0-8b70-b7cb4a1e4734"
+        },
+        "destination": {
+          "id": "ec6a7cab-3ed4-46f1-8ef8-176b61756e42",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Reconcile Production Schema",
+          "comments": "",
+          "instanceIdentifier": "67f34737-0489-4082-8533-4d83e1af9a18"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure",
+          "illegal alteration",
+          "table not found"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "8bffb09a-5f78-4f80-b4cb-20eade4ae229",
+        "instanceIdentifier": "cec40d92-6d94-4ac3-91b8-95d6e01eb21d",
+        "source": {
+          "id": "ec6a7cab-3ed4-46f1-8ef8-176b61756e42",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Reconcile Production Schema",
+          "comments": "",
+          "instanceIdentifier": "67f34737-0489-4082-8533-4d83e1af9a18"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "ceda88ad-61dd-4ab4-b5e8-068c1f011141",
+        "instanceIdentifier": "3cbb5bfd-5031-4fb8-bc09-043182ee32b6",
         "source": {
           "id": "fff5fd1f-8c7b-40dc-bed9-7265f327bf6d",
           "type": "PROCESSOR",
@@ -3400,12 +4020,12 @@
           "instanceIdentifier": "b9b27618-841f-4bfb-a650-3644977f2336"
         },
         "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "id": "a69bf74f-22d3-4c4b-8917-b6c652d72b83",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
+          "name": "Tag Failure: Remove Load Timestamp Column",
           "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+          "instanceIdentifier": "a3197076-7f2b-450b-9175-0111fe6a0277"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -3416,20 +4036,187 @@
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [
-          {
-            "x": 1060.0,
-            "y": 2400.0
-          }
-        ],
+        "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "f71b42d3-cd2f-4011-979f-62d204f49712",
-        "instanceIdentifier": "102d6436-95c9-49ed-877b-ea37b990f44a",
+        "identifier": "98563f19-0c73-4c2e-99cf-d974d862cf68",
+        "instanceIdentifier": "64ddf655-33da-4fad-8771-9706f469deb3",
+        "source": {
+          "id": "a69bf74f-22d3-4c4b-8917-b6c652d72b83",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Remove Load Timestamp Column",
+          "comments": "",
+          "instanceIdentifier": "a3197076-7f2b-450b-9175-0111fe6a0277"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "117bb7a8-2247-4475-a0d6-c10a372e5423",
+        "instanceIdentifier": "8ecb5883-69a9-41f0-b50d-926cb8feb5c4",
+        "source": {
+          "id": "154ac557-57fb-46dc-bc05-4778155d28ba",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Create Stage Table",
+          "comments": "",
+          "instanceIdentifier": "a153f853-7ddf-403c-814a-13ea93e0a586"
+        },
+        "destination": {
+          "id": "4ead2a13-e1a6-4bd0-8548-b2ca5380491f",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Stage Table",
+          "comments": "",
+          "instanceIdentifier": "0e826e74-b29d-4321-9d2b-8c7a0ec7a252"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "498a90f7-bb3a-4790-b0d8-4d349a963f8d",
+        "instanceIdentifier": "8c7d4992-1b6a-4f5e-8494-d8aedb767510",
+        "source": {
+          "id": "4ead2a13-e1a6-4bd0-8548-b2ca5380491f",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Create Stage Table",
+          "comments": "",
+          "instanceIdentifier": "0e826e74-b29d-4321-9d2b-8c7a0ec7a252"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "82e89e47-8553-4859-8154-7c5108afb1ac",
+        "instanceIdentifier": "0343b4ea-ea64-4ec6-bf58-e66fc676b00c",
+        "source": {
+          "id": "23529d8f-1726-43e5-bd02-904202f8bfe7",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "0c00e1b0-4ff9-4cc9-b22c-9f405fb4a044"
+        },
+        "destination": {
+          "id": "51ae0863-7d7a-4632-9952-2bba1d40dc96",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "cfd9cf39-0996-4489-a21f-49d5fda8eb1f"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure",
+          "illegal alteration",
+          "table not found"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "8e6b0c25-0948-43dc-abac-73433a43a941",
+        "instanceIdentifier": "70ea8426-33a1-4544-a847-74adcc0e1dff",
+        "source": {
+          "id": "51ae0863-7d7a-4632-9952-2bba1d40dc96",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Reconcile Stage Schema",
+          "comments": "",
+          "instanceIdentifier": "cfd9cf39-0996-4489-a21f-49d5fda8eb1f"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "2174036d-755a-495a-a087-d6e653d37c23",
+        "instanceIdentifier": "075997c0-4a6f-492a-886d-2b4afa1db768",
         "source": {
           "id": "6de1da99-92f9-3ea6-94c3-3f37d8a1aeb6",
           "type": "PROCESSOR",
@@ -3439,43 +4226,39 @@
           "instanceIdentifier": "524272db-65de-362f-aa91-936532fa469c"
         },
         "destination": {
-          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "id": "8e088847-7e0f-4dfc-9859-09c60260b496",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Log Table Load Failure",
+          "name": "Tag Failure: Clear Stage Table",
           "comments": "",
-          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+          "instanceIdentifier": "92075599-aff3-4c43-9912-4e133cb9eaaf"
         },
         "labelIndex": 1,
         "zIndex": 0,
         "selectedRelationships": [
+          "failure",
           "retry"
         ],
         "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [
-          {
-            "x": 1300.0,
-            "y": 3120.0
-          }
-        ],
+        "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
       },
       {
-        "identifier": "0a94fcc1-18be-4d07-ad18-76fe7f62a1f1",
-        "instanceIdentifier": "814de9f4-990f-439a-8463-9aaa766648ce",
+        "identifier": "fe9c37ed-7b18-4b22-ab52-306cd1dad455",
+        "instanceIdentifier": "41f9795d-3ac3-4941-81b4-832d3fa36571",
         "source": {
-          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
+          "id": "8e088847-7e0f-4dfc-9859-09c60260b496",
           "type": "PROCESSOR",
           "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
-          "name": "Overwrite Production from Stage",
+          "name": "Tag Failure: Clear Stage Table",
           "comments": "",
-          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
+          "instanceIdentifier": "92075599-aff3-4c43-9912-4e133cb9eaaf"
         },
         "destination": {
           "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
@@ -3488,18 +4271,354 @@
         "labelIndex": 1,
         "zIndex": 0,
         "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "12141994-ed5e-46fa-93e0-e9e063df5fc9",
+        "instanceIdentifier": "16fcbb0a-c56d-47da-832e-9f1f200bb168",
+        "source": {
+          "id": "0f30446e-911e-3ce6-9c11-dd43875fa7d4",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Query MSSQL Object",
+          "comments": "",
+          "instanceIdentifier": "10f08bdb-24be-34d6-8c83-f9a4d9b18857"
+        },
+        "destination": {
+          "id": "ead9c034-012a-426f-89b3-4c9377767213",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Query MSSQL Object",
+          "comments": "",
+          "instanceIdentifier": "1dd22cf8-8ba6-4256-a5c1-872d612956d9"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "87bdc8a1-cd91-40e0-bbaf-026d83f23e27",
+        "instanceIdentifier": "d6e6922b-b727-4ec6-91d1-a8f8fb4f8a25",
+        "source": {
+          "id": "ead9c034-012a-426f-89b3-4c9377767213",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Query MSSQL Object",
+          "comments": "",
+          "instanceIdentifier": "1dd22cf8-8ba6-4256-a5c1-872d612956d9"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "fe8a2633-c114-4025-9c9c-862462dd97da",
+        "instanceIdentifier": "0e9fa668-712d-41bb-818a-344772520931",
+        "source": {
+          "id": "7f471fa5-0b02-30a3-b1ab-1f5774c43511",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Write to Snowflake Table",
+          "comments": "",
+          "instanceIdentifier": "62648257-8d34-301e-92a9-4a150d251569"
+        },
+        "destination": {
+          "id": "981ba5c0-2481-42fe-842c-58dd6bc1d9b6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Write to Snowflake Table",
+          "comments": "",
+          "instanceIdentifier": "5b8c98ef-be23-4800-aa24-d5c35396555f"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "c0a658ba-cd6d-4aec-acd2-ed21e8f0840f",
+        "instanceIdentifier": "09d75104-84f8-4397-a3ac-75d0899aa673",
+        "source": {
+          "id": "981ba5c0-2481-42fe-842c-58dd6bc1d9b6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Write to Snowflake Table",
+          "comments": "",
+          "instanceIdentifier": "5b8c98ef-be23-4800-aa24-d5c35396555f"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "4e540a98-e66b-4d4d-9d18-3867e3e169e0",
+        "instanceIdentifier": "3f738081-4c95-4c68-a89d-667b7b4c3195",
+        "source": {
+          "id": "6a9cf8b6-ae63-4070-8e7b-5ca304ba8415",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Clear Chunk Content",
+          "comments": "",
+          "instanceIdentifier": "ab72e82b-5bbe-4626-be22-ad8c41b914be"
+        },
+        "destination": {
+          "id": "ea92bf8b-ef48-49dd-bfb3-b1fe1005be1a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Clear Chunk Content",
+          "comments": "",
+          "instanceIdentifier": "080cee86-4087-449c-80b8-5deaa2e4b5b5"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "981d2114-f0b9-4cc9-af38-ea7b42640a06",
+        "instanceIdentifier": "d1040c7a-6e6c-4676-bc7a-98309f7e450e",
+        "source": {
+          "id": "ea92bf8b-ef48-49dd-bfb3-b1fe1005be1a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Clear Chunk Content",
+          "comments": "",
+          "instanceIdentifier": "080cee86-4087-449c-80b8-5deaa2e4b5b5"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "410fa2f3-c887-4a4f-881a-e18caf8a679f",
+        "instanceIdentifier": "9164591d-d76c-4a54-9eef-20a1238f94b0",
+        "source": {
+          "id": "88713d62-5998-4e27-872d-4d84fa0cc7fd",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Wait for All Chunks",
+          "comments": "",
+          "instanceIdentifier": "af472b84-5a53-4354-b68d-9891c8aaa1fe"
+        },
+        "destination": {
+          "id": "150578f8-282c-4d44-9c0d-3b890a1c2870",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Wait for All Chunks",
+          "comments": "",
+          "instanceIdentifier": "64d551a3-4761-4064-ab39-103a45e3b694"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "eb326db2-addd-40ec-9dec-8877637185a1",
+        "instanceIdentifier": "adcc80c1-2374-4d0f-80a5-c5cb59a3d9cc",
+        "source": {
+          "id": "150578f8-282c-4d44-9c0d-3b890a1c2870",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Wait for All Chunks",
+          "comments": "",
+          "instanceIdentifier": "64d551a3-4761-4064-ab39-103a45e3b694"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "81b9f3eb-093f-49de-b8cf-c87924244aae",
+        "instanceIdentifier": "0a70fb2a-823a-4533-9f0b-3275cbfd6030",
+        "source": {
+          "id": "c8b296e0-3b1d-3b95-9f3a-d1ecad235bb6",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Overwrite Production from Stage",
+          "comments": "",
+          "instanceIdentifier": "5d2787e2-b335-3dd6-800d-a1af356cea44"
+        },
+        "destination": {
+          "id": "9888b9e0-ac02-4f45-a954-e899ff4f7f7a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Overwrite Production from Stage",
+          "comments": "",
+          "instanceIdentifier": "e4953172-f593-40d4-adaf-accb047501a2"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "failure",
           "retry"
         ],
         "backPressureObjectThreshold": 10000,
         "backPressureDataSizeThreshold": "1 GB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [
-          {
-            "x": 1700.0,
-            "y": 4560.0
-          }
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "2062dccc-6047-3bed-b32f-958639bc2e90"
+      },
+      {
+        "identifier": "1aa87551-2050-4701-8c3d-9f0dbadb0328",
+        "instanceIdentifier": "f5ffd18c-42f7-4d12-b3ad-775f4de41b77",
+        "source": {
+          "id": "9888b9e0-ac02-4f45-a954-e899ff4f7f7a",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Tag Failure: Overwrite Production from Stage",
+          "comments": "",
+          "instanceIdentifier": "e4953172-f593-40d4-adaf-accb047501a2"
+        },
+        "destination": {
+          "id": "a1b2c3d4-0001-4000-8000-ef1234567890",
+          "type": "PROCESSOR",
+          "groupId": "2062dccc-6047-3bed-b32f-958639bc2e90",
+          "name": "Log Table Load Failure",
+          "comments": "",
+          "instanceIdentifier": "b2c3d4e5-0002-4000-8000-f12345678901"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
         ],
+        "backPressureObjectThreshold": 10000,
+        "backPressureDataSizeThreshold": "1 GB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4122,7 +5241,7 @@
           "description": "JDBC connection URL for SQL Server.",
           "sensitive": false,
           "provided": false,
-          "value": "jdbc:sqlserver://<hostname>:1433;encrypt=false"
+          "value": "jdbc:sqlserver://<hostname>:1433;database=<database>;encrypt=true;"
         },
         {
           "name": "sqlserver_user",

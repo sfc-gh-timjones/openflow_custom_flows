@@ -34,7 +34,7 @@ Trigger Ingestion (daily)
  → Overwrite Production from Stage   INSERT OVERWRITE (explicit columns, _LOADED_AT = SYSDATE())  ← once per table
 ```
 
-All failure relationships route to **Log Table Load Failure** (LogMessage, level error).
+Every failure relationship (no failures are auto-terminated) goes to its own **Tag Failure: <step>** step (UpdateAttribute), then to **Log Table Load Failure** (LogMessage, level error). The Tag Failure steps sit in the column to the right of the main pipeline.
 
 ## Parameters
 
@@ -129,6 +129,46 @@ Without offsets, retrying a partially committed chunk would duplicate its rows i
 
 The next daily run reloads the table from scratch, so there's no manual clean-up.
 
+## Failure logging and the event table
+
+Each Tag Failure step stamps three attributes, in the same way as the connector's "Update Failure Reason With …" steps:
+- `failure.step`: the name of the step that failed
+- `failure.reason`: an error code, such as `SOURCE_QUERY_FAILED`, `SNOWPIPE_UPLOAD_FAILED`, `SCHEMA_RECONCILE_FAILED` or `CHUNK_GATE_FAILED`
+- `failure.detail`: likely causes and what to check
+
+The logger then writes one line per failure:
+
+```
+LOAD_FAILED reason=<code> step="<step>" source=<db.schema.view> target=<TABLE> load_id=<id> flowfile_uuid=<uuid> detail="<...>" error="<...>"
+```
+
+- `error` holds the SQL Server error message when the query step fails (`executesql.error.message`).
+- Other processors don't put their error text on the FlowFile. Instead, the failing processor writes its own ERROR log entry, with the exception and stack trace, which normally includes the FlowFile uuid. Use `flowfile_uuid` to find it.
+
+Openflow sends runtime logs to the **event table bound to the deployment**, so no extra setup is needed. To find the table:
+
+```sql
+SHOW OPENFLOW DATA PLANE INTEGRATIONS;
+DESCRIBE OPENFLOW DATA PLANE INTEGRATION <integration_name>;  -- EVENT_TABLE property
+```
+
+Query failures:
+
+```sql
+SELECT TIMESTAMP, VALUE
+FROM <event_table>
+WHERE TIMESTAMP >= DATEADD(day, -1, CURRENT_TIMESTAMP())
+  AND VALUE ILIKE '%LOAD_FAILED%'
+ORDER BY TIMESTAMP DESC;
+
+-- full error / stack trace for one failure
+SELECT TIMESTAMP, VALUE
+FROM <event_table>
+WHERE TIMESTAMP >= DATEADD(day, -1, CURRENT_TIMESTAMP())
+  AND VALUE ILIKE '%<flowfile_uuid>%'
+ORDER BY TIMESTAMP;
+```
+
 ## Operational notes and known limits
 - **Schedule daily and never overlap runs.** A second run would `DELETE` stage while the first is still streaming into it.
 - **Log Table Load Failure must be running.** Otherwise failures sit in its queue.
@@ -168,4 +208,5 @@ It needs no stage table and no channels. COPY's load history makes retries idemp
 21. **Route by Chunk Count** (RouteOnAttribute): Sends tables with more than one chunk to the completion gate. Single-chunk tables go straight to the overwrite.
 22. **Wait for All Chunks** (MergeContent, Defragment): Holds a table's chunks until every one of them has arrived, then releases a single FlowFile. If any chunk fails, the group never completes, and production keeps the previous load.
 23. **Overwrite Production from Stage** (PutSQL): Runs `INSERT OVERWRITE` into production from stage with an explicit column list, setting `_LOADED_AT = SYSDATE()`. The swap is atomic, so readers see the previous data until it commits.
-24. **Log Table Load Failure** (LogMessage): Receives every failure relationship and logs an error naming the table. It must be running, or failed FlowFiles queue up in front of it.
+24. **Tag Failure: <step>** (UpdateAttribute, one for each step that can fail): Stamps `failure.step`, `failure.reason` and `failure.detail` on the failed FlowFile. This tells the logger which step failed and why, instead of only that something failed.
+25. **Log Table Load Failure** (LogMessage): Writes one structured `LOAD_FAILED` ERROR line per failure, with the reason, step, table, load_id, flowfile_uuid and error text. That line reaches the deployment's event table, and the processor must be running, or failed FlowFiles queue up in front of it.
