@@ -1070,7 +1070,7 @@
         "identifier": "d5c73906-d1b9-4d29-a0c8-5cda9d946aa4",
         "instanceIdentifier": "24a48c84-b768-4ef8-a420-e5f7cd8ee513",
         "name": "Derive Table Attributes",
-        "comments": "Parses source.fqn (database.schema.view, getDelimitedField is 1-based) into source.* attributes for SQL Server and uppercase unquoted dest.* attributes for Snowflake. Also sets: load.id (timestamp; makes streaming channels unique per load so yesterday's committed offsets never cause today's rows to be skipped) and chunk.rows (rows per chunk; the single source of truth used by both ExecuteSQL chunking and the Snowpipe record offset math - change it only here).",
+        "comments": "Parses source.fqn (database.schema.view, getDelimitedField is 1-based) into source.* attributes for SQL Server and uppercase unquoted dest.* attributes for Snowflake. Also sets: load.id (timestamp; makes streaming channels unique per load so yesterday's committed offsets never cause today's rows to be skipped) and chunk.rows from the #{chunk_rows} parameter (rows per chunk; the single source of truth for both ExecuteSQL chunking and the Snowpipe record offset math - change it only via the parameter).",
         "position": {
           "x": -64.0,
           "y": 440.0
@@ -1090,7 +1090,7 @@
           "source.schema.name": "${source.fqn:getDelimitedField(2, '.'):trim()}",
           "source.table.name": "${source.fqn:getDelimitedField(3, '.'):trim()}",
           "load.id": "${now():format('yyyyMMddHHmmss')}",
-          "chunk.rows": "500000"
+          "chunk.rows": "#{chunk_rows}"
         },
         "propertyDescriptors": {
           "source.database.name": {
@@ -5260,6 +5260,13 @@
           "description": "Reference to the Microsoft JDBC driver JAR asset. Download from https://learn.microsoft.com/en-us/sql/connect/jdbc/download-microsoft-jdbc-driver-for-sql-server then upload via Openflow UI and select 'Reference asset'.",
           "sensitive": false,
           "provided": false
+        },
+        {
+          "name": "chunk_rows",
+          "description": "Rows per chunk read from SQL Server and streamed to Snowflake (default 500000). Size by bytes: aim for roughly 50-500 MB per chunk (rows x average row width). Applies to all tables; a load in progress keeps the value it started with.",
+          "sensitive": false,
+          "provided": false,
+          "value": "500000"
         }
       ],
       "inheritedParameterContexts": [],

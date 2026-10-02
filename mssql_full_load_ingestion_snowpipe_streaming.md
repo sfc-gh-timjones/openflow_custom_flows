@@ -47,10 +47,11 @@ Parameter context: **SQL Server Ingestion Parameters**.
 | `snowflake_schema` | Target schema. Either a fixed name, or `${dest.schema}` to use the source schema name (resolved per FlowFile at runtime) |
 | `snowflake_warehouse`, `snowflake_role` | Runtime warehouse and role |
 | `sqlserver_connection_url`, `sqlserver_user`, `sqlserver_password`, `sqlserver_jdbc_driver` | SQL Server connection |
+| `chunk_rows` | Rows per chunk, default `500000`. Size it by bytes: aim for roughly 50–500 MB per chunk (rows × average row width). It applies to all tables, and a load that's already running keeps the value it started with. |
 
 Stage tables go in `#{snowflake_schema}_STAGE` and use the same table names as production.
 
-Tunable in-flow attribute: `chunk.rows` (default `500000`) in **Derive Table Attributes**.
+Derive Table Attributes copies `#{chunk_rows}` into the `chunk.rows` attribute for each table.
 
 ## Required Snowflake privileges
 
@@ -169,11 +170,45 @@ WHERE TIMESTAMP >= DATEADD(day, -1, CURRENT_TIMESTAMP())
 ORDER BY TIMESTAMP;
 ```
 
+## Alert: source column type changes
+
+When a source column's type changes, the reconcile steps fail on purpose (`Alter Column Type Strategy = Fail`). The flow logs `SCHEMA_RECONCILE_FAILED` (production) or `STAGE_SCHEMA_RECONCILE_FAILED` (stage), and that table stops refreshing. Production keeps its last good load until someone fixes it.
+
+**Fix:**
+1. Drop the production and stage tables for that view.
+2. The next run recreates both with the new types.
+3. Re-apply any grants, policies or tags on production.
+
+This alert, run in the account that hosts the Openflow deployment, emails when that happens:
+
+```sql
+CREATE OR REPLACE ALERT <db>.<schema>.OPENFLOW_SCHEMA_RECONCILE_FAILED
+  WAREHOUSE = <warehouse>
+  SCHEDULE = 'USING CRON 0 * * * * UTC'
+  IF (EXISTS (
+    SELECT 1
+    FROM <event_table>
+    WHERE TIMESTAMP >  SNOWFLAKE.ALERT.LAST_SUCCESSFUL_SCHEDULED_TIME()
+      AND TIMESTAMP <= SNOWFLAKE.ALERT.SCHEDULED_TIME()
+      AND VALUE::STRING ILIKE '%LOAD_FAILED%'
+      AND VALUE::STRING ILIKE '%SCHEMA_RECONCILE_FAILED%'
+  ))
+  THEN CALL SYSTEM$SEND_EMAIL(
+    '<email_notification_integration>',
+    '<you@company.com>',
+    'Openflow: SQL Server view column type changed - table not refreshing',
+    'A reconcile step failed with SCHEMA_RECONCILE_FAILED. Query the event table for LOAD_FAILED to see which table, then drop its production and stage tables so the next run recreates them.');
+
+ALTER ALERT <db>.<schema>.OPENFLOW_SCHEMA_RECONCILE_FAILED RESUME;
+```
+
+To alert on every load failure instead, remove the `SCHEMA_RECONCILE_FAILED` line.
+
 ## Operational notes and known limits
 - **Schedule daily and never overlap runs.** A second run would `DELETE` stage while the first is still streaming into it.
 - **Log Table Load Failure must be running.** Otherwise failures sit in its queue.
 - **Channels accumulate:** 4 per table per load. Check with `SHOW CHANNELS IN SCHEMA <db>.<schema>_STAGE`.
-- **`chunk.rows` is used in two places**, chunking and the offset math, so change it only in Derive Table Attributes.
+- **`chunk.rows` is used in two places**, chunking and the offset math. Change it only through the `chunk_rows` parameter, never by editing either processor.
 - **Parameter substitution quirk:** `#{param}` isn't substituted inside EL string literals such as `${literal('#{x}')}`. Copy the parameter into an attribute first (see Set Table List).
 
 ## Alternative considered: COPY INTO
@@ -190,7 +225,7 @@ It needs no stage table and no channels. COPY's load history makes retries idemp
 3. **Build MSSQL Object List JSON** (ReplaceText): Converts the comma-separated table list into a JSON array such as `[{"fqn":"db.schema.view"}, ...]`. This gives the next step a structure it can split.
 4. **Split MSSQL Object List** (SplitJson): Splits the JSON array into one FlowFile per table. From here until the query, every step runs exactly once per table.
 5. **Extract Names** (EvaluateJsonPath): Reads the `fqn` value from each split FlowFile into the `source.fqn` attribute. Later steps parse this name.
-6. **Derive Table Attributes** (UpdateAttribute): Parses the database, schema and view names out of `source.fqn` and builds uppercase Snowflake names (`dest.table`, `dest.schema`). It also sets `load.id`, which gives each load fresh streaming channels, and `chunk.rows`, the number of rows per chunk.
+6. **Derive Table Attributes** (UpdateAttribute): Parses the database, schema and view names out of `source.fqn` and builds uppercase Snowflake names (`dest.table`, `dest.schema`). It also sets `load.id`, which gives each load fresh streaming channels, and `chunk.rows`, the number of rows per chunk, from the `chunk_rows` parameter.
 7. **Fetch Source Table Schema** (MultiDatabaseFetchSourceTableSchema): Reads the view's column definitions from SQL Server and outputs them as a JSON table schema. The Snowflake create and reconcile steps use this schema.
 8. **Extract Column List** (EvaluateJsonPath): Saves the source column names into the `source.columns` attribute before the query replaces the FlowFile content. The final overwrite uses it to build an explicit column list.
 9. **Create Snowflake Schema** (UpdateSnowflakeSchema): Creates the production schema (`#{snowflake_schema}`) if it doesn't exist. It does nothing if the schema is already there.
