@@ -20,8 +20,7 @@ Trigger Ingestion (daily)
  → Create Snowflake Schema       #{snowflake_schema}
  → Create Stage Schema           #{snowflake_schema}_STAGE
  → Add Load Timestamp Column     schema JSON + _LOADED_AT
- → Create Production Table       Permanent, if not exists
- → Reconcile Production Schema   ALTER to match source (+ _LOADED_AT)
+ → Save Production Schema        schema JSON → prod.schema.json attribute
  → Remove Load Timestamp Column  schema JSON back to source columns only
  → Create Stage Table            Permanent, retention 0, if not exists
  → Reconcile Stage Schema        ALTER to match source
@@ -29,8 +28,11 @@ Trigger Ingestion (daily)
  → Query MSSQL Object            SELECT *, chunked          ← fan-out: N chunks
  → Write to Snowflake Table      exactly-once Snowpipe Streaming into stage
  → Clear Chunk Content           empty the written chunk
- → Route by Chunk Count          N>1 → gate, N=1 → overwrite
+ → Route by Chunk Count          N>1 → gate, N=1 → skip the gate
  → Wait for All Chunks           MergeContent Defragment    ← fan-in: 1 FlowFile
+ → Restore Production Schema     prod.schema.json → FlowFile content
+ → Create Production Table       Transient, 1-day Time Travel, if not exists
+ → Reconcile Production Schema   ALTER to match source (+ _LOADED_AT)
  → Overwrite Production from Stage   INSERT OVERWRITE (explicit columns, _LOADED_AT = SYSDATE())  ← once per table
 ```
 
@@ -76,20 +78,32 @@ Stage tables now:
 - are schema-reconciled each run
 - are cleared with `DELETE` rather than dropped
 
-### Tables must be Permanent
-Snowpipe Streaming rejects temporary and transient tables. The stage table uses `DATA_RETENTION_TIME_IN_DAYS = 0`, which removes Time Travel. Permanent tables still get 7-day Fail-safe on deleted rows, and that can't be disabled.
+### Stage tables are Permanent, production tables are Transient
+- **Stage** must be permanent: Snowpipe Streaming rejects temporary and transient tables.
+  - It uses `DATA_RETENTION_TIME_IN_DAYS = 0`, which removes Time Travel.
+  - Permanent tables still get 7-day Fail-safe on deleted rows, which can't be disabled.
+- **Production** is transient, with `DATA_RETENTION_TIME_IN_DAYS = 1`. Streaming never writes to it; only `INSERT OVERWRITE` does.
+  - A daily full overwrite of a permanent table would keep every previous copy in 7-day Fail-safe. That's a large storage cost, and the data can be reloaded from SQL Server anyway.
+  - The 1-day Time Travel still lets you undo a bad load.
+- **Converting existing tables:** a permanent table can't be altered to transient. Production tables created before this change must be dropped (or recreated with `CREATE TRANSIENT TABLE … CLONE`), then re-granted.
 
-### DDL runs before the query
+### Schema handling: stage DDL before the load, production DDL after it
 `UpdateSnowflakeTable` with `Table Schema Strategy = FlowFile Content` needs a **JSON** table schema as FlowFile content. `MultiDatabaseFetchSourceTableSchema` produces it. This is the same pattern as the connector's *Perform Snapshot Load*.
 
-ExecuteSQL replaces the content with Avro. That's why every create and reconcile step has to come before the query.
+- **Stage DDL runs before the query**, because ExecuteSQL replaces the content with Avro and the stage table has to exist before streaming starts.
+- **Production DDL runs after the gate, immediately before the overwrite.** Reconciling production at the start of the run would expose schema changes hours before the matching data: new columns would appear as all-NULL, and removed columns would vanish while the data was still the old load's. If the load then failed, production would be left with the new schema and the old data.
+- **How the schema gets there:** Save Production Schema stores the schema JSON (with `_LOADED_AT`) in the `prod.schema.json` attribute early in the run. Restore Production Schema puts it back as content after the gate. This also guarantees production is built from the same schema the stage table was loaded with.
+- **Result:**
+  - The schema change and the new data reach production seconds apart.
+  - If anything fails before that point, production keeps both its old schema and its old data.
+  - Snowflake DDL commits on its own, so the `ALTER` and the `INSERT OVERWRITE` aren't one transaction. A few seconds is the practical minimum without `CREATE OR REPLACE … AS SELECT` or a table swap, and both of those lose grants, policies or streams.
 
 ### `_LOADED_AT` load timestamp
 Production tables get an extra column, `_LOADED_AT TIMESTAMP_NTZ`: the UTC time (`SYSDATE()`) the overwrite ran, the same value for every row in one load. Source columns such as `SYS_LAST_UPD_DTM` are copied through unchanged and reflect SQL Server time.
 
 Why the column is added to the schema JSON rather than with an `ALTER`:
 - Reconcile Production Schema drops columns that aren't in the source, so a plain `ALTER TABLE ADD COLUMN` would be undone on the next run.
-- Instead, `_LOADED_AT` is appended to the schema JSON before the production DDL steps and removed again before the stage DDL steps. This is the same pattern as the connector's Add/Remove Snowflake Specific Columns, using UpdateRecord with the JSON Schema Reader and JSON Schema Writer services.
+- Instead, `_LOADED_AT` is appended to the schema JSON and saved in `prod.schema.json` for the production DDL steps, then removed again before the stage DDL steps. This is the same pattern as the connector's Add/Remove Snowflake Specific Columns, using UpdateRecord with the JSON Schema Reader and JSON Schema Writer services.
 - As a result, stage tables contain source columns only.
 
 ### Explicit column list in the overwrite
@@ -125,6 +139,7 @@ Without offsets, retrying a partially committed chunk would duplicate its rows i
 | Failure | Result |
 |---|---|
 | Any DDL, clear or query step fails | Retried 3× (`failure`, and PutSQL `retry` for transient errors), then Log. Production is untouched. |
+| Production create or reconcile fails (after the load) | Retried 3×, then Log. Production keeps its old schema and old data; stage holds the new load. |
 | A chunk's write fails after retries | That chunk goes to Log. Its siblings never complete the gate, and after `Max Bin Age` (24h) they go to Log too. Production keeps the previous load. |
 | Overwrite fails | Retried 3× (`failure` and `retry`), then Log. Production keeps the previous load. The stage table holds the new data until the next run clears it. |
 
@@ -231,17 +246,19 @@ It needs no stage table and no channels. COPY's load history makes retries idemp
 9. **Create Snowflake Schema** (UpdateSnowflakeSchema): Creates the production schema (`#{snowflake_schema}`) if it doesn't exist. It does nothing if the schema is already there.
 10. **Create Stage Schema** (UpdateSnowflakeSchema): Creates the stage schema (`#{snowflake_schema}_STAGE`) if it doesn't exist. Stage tables live here, with the same names as production.
 11. **Add Load Timestamp Column** (UpdateRecord): Adds a `_LOADED_AT` column to the schema JSON. This lets the production table steps create the column, and stops reconcile from dropping it.
-12. **Create Production Table** (UpdateSnowflakeTable): Creates the permanent production table from the schema if it doesn't exist. On later runs it leaves the existing table unchanged.
-13. **Reconcile Production Schema** (UpdateSnowflakeTable): Alters the production table to match the source by adding or dropping columns and changing nullability. Column type changes fail on purpose and go to the failure log.
-14. **Remove Load Timestamp Column** (UpdateRecord): Removes `_LOADED_AT` from the schema JSON again. Stage tables then contain only the source columns.
-15. **Create Stage Table** (UpdateSnowflakeTable): Creates the permanent stage table, with Time Travel retention 0, if it doesn't exist. The table is kept between runs so its streaming channels stay valid.
-16. **Reconcile Stage Schema** (UpdateSnowflakeTable): Alters the stage table to match the source schema. Source column changes are picked up without dropping the table.
-17. **Clear Stage Table** (PutSQL): Runs `DELETE FROM` on the stage table to empty it before the new load. It runs once per table, before chunking, so chunks never clear each other's rows.
-18. **Query MSSQL Object** (ExecuteSQL): Runs `SELECT *` against the SQL Server view and splits the result into Avro chunks of `chunk.rows` rows. Each chunk is tagged with its position and the total chunk count, which the later steps use. The query times out after 60 minutes (`Max Wait Time`).
-19. **Write to Snowflake Table** (PutSnowpipeStreaming): Streams each chunk into the stage table over 4 parallel channels, using exactly-once delivery. Each chunk always uses the same row offsets, so a retry skips rows Snowflake has already committed instead of duplicating them.
-20. **Clear Chunk Content** (ReplaceText): Empties each chunk once its rows have been written. This keeps the merge step from copying the table's data again on disk.
-21. **Route by Chunk Count** (RouteOnAttribute): Sends tables with more than one chunk to the completion gate. Single-chunk tables go straight to the overwrite.
-22. **Wait for All Chunks** (MergeContent, Defragment): Holds a table's chunks until every one of them has arrived, then releases a single FlowFile. If any chunk fails, the group never completes, and production keeps the previous load.
-23. **Overwrite Production from Stage** (PutSQL): Runs `INSERT OVERWRITE` into production from stage with an explicit column list, setting `_LOADED_AT = SYSDATE()`. The swap is atomic, so readers see the previous data until it commits.
-24. **Tag Failure: <step>** (UpdateAttribute, one for each step that can fail): Stamps `failure.step`, `failure.reason` and `failure.detail` on the failed FlowFile. This tells the logger which step failed and why, instead of only that something failed.
-25. **Log Table Load Failure** (LogMessage): Writes one structured `LOAD_FAILED` ERROR line per failure, with the reason, step, table, load_id, flowfile_uuid and error text. That line reaches the deployment's event table, and the processor must be running, or failed FlowFiles queue up in front of it.
+12. **Save Production Schema** (EvaluateJsonPath): Stores the production schema JSON (with `_LOADED_AT`) in the `prod.schema.json` attribute. The production DDL runs after the load, when the FlowFile content is no longer the schema.
+13. **Remove Load Timestamp Column** (UpdateRecord): Removes `_LOADED_AT` from the schema JSON again. Stage tables then contain only the source columns.
+14. **Create Stage Table** (UpdateSnowflakeTable): Creates the permanent stage table, with Time Travel retention 0, if it doesn't exist. The table is kept between runs so its streaming channels stay valid.
+15. **Reconcile Stage Schema** (UpdateSnowflakeTable): Alters the stage table to match the source schema. Source column changes are picked up without dropping the table.
+16. **Clear Stage Table** (PutSQL): Runs `DELETE FROM` on the stage table to empty it before the new load. It runs once per table, before chunking, so chunks never clear each other's rows.
+17. **Query MSSQL Object** (ExecuteSQL): Runs `SELECT *` against the SQL Server view and splits the result into Avro chunks of `chunk.rows` rows. Each chunk is tagged with its position and the total chunk count, which the later steps use. The query times out after 60 minutes (`Max Wait Time`).
+18. **Write to Snowflake Table** (PutSnowpipeStreaming): Streams each chunk into the stage table over 4 parallel channels, using exactly-once delivery. Each chunk always uses the same row offsets, so a retry skips rows Snowflake has already committed instead of duplicating them.
+19. **Clear Chunk Content** (ReplaceText): Empties each chunk once its rows have been written. This keeps the merge step from copying the table's data again on disk.
+20. **Route by Chunk Count** (RouteOnAttribute): Sends tables with more than one chunk to the completion gate. Single-chunk tables skip the gate and go straight to Restore Production Schema.
+21. **Wait for All Chunks** (MergeContent, Defragment): Holds a table's chunks until every one of them has arrived, then releases a single FlowFile. If any chunk fails, the group never completes, and production keeps the previous load.
+22. **Restore Production Schema** (ReplaceText): Puts the saved `prod.schema.json` back as FlowFile content. The production table steps that follow need the schema as content.
+23. **Create Production Table** (UpdateSnowflakeTable): Creates the production table as **transient**, with 1-day Time Travel, if it doesn't exist. It runs after the load, so a brand-new table appears only once its data is ready to be written.
+24. **Reconcile Production Schema** (UpdateSnowflakeTable): Alters production to match the source right before the overwrite, so schema changes and the matching data arrive seconds apart. Column type changes fail on purpose; production then keeps its old schema and data.
+25. **Overwrite Production from Stage** (PutSQL): Runs `INSERT OVERWRITE` into production from stage with an explicit column list, setting `_LOADED_AT = SYSDATE()`. The swap is atomic, so readers see the previous data until it commits.
+26. **Tag Failure: <step>** (UpdateAttribute, one for each step that can fail): Stamps `failure.step`, `failure.reason` and `failure.detail` on the failed FlowFile. This tells the logger which step failed and why, instead of only that something failed.
+27. **Log Table Load Failure** (LogMessage): Writes one structured `LOAD_FAILED` ERROR line per failure, with the reason, step, table, load_id, flowfile_uuid and error text. That line reaches the deployment's event table, and the processor must be running, or failed FlowFiles queue up in front of it.
